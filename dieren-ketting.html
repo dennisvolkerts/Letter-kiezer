@@ -1,1 +1,654 @@
-https://dennisvolkerts.github.io/Letter-kiezer/
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Dierenketting</title>
+    <!-- Tailwind CSS voor snelle en responsieve styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        violetbrand: {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            200: '#ddd6fe',
+                            500: '#8b5cf6',
+                            600: '#7c3aed',
+                            700: '#6d28d9',
+                            800: '#5b21b6',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Voorkom per ongeluk inzoomen bij snel tikken op mobiel */
+        html, body {
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+
+        /* Pop-in animatie voor het nieuwe dier */
+        @keyframes popIn {
+            0% {
+                transform: scale(0.75) translateY(8px);
+                opacity: 0;
+            }
+            60% {
+                transform: scale(1.06) translateY(-2px);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(1) translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .animate-pop {
+            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* Subtiele schud-animatie bij een foutieve invoer */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+
+        .animate-shake {
+            animation: shake 0.32s ease-in-out;
+        }
+
+        /* Verberg scrollbalk voor de geschiedenisrij */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-[100dvh] flex flex-col justify-between font-sans selection:bg-violetbrand-100">
+
+    <!-- Bovenkant: Titel, Reset & Scrollbare Geschiedenisbalk -->
+    <header class="w-full max-w-md mx-auto pt-5 px-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="text-xl" aria-hidden="true">🐾</span>
+                <h1 class="text-xl font-extrabold tracking-tight text-slate-900">Dierenketting</h1>
+            </div>
+            <button
+                id="resetBtn"
+                type="button"
+                onclick="resetGame()"
+                class="text-sm font-semibold text-slate-600 hover:text-violetbrand-700 active:scale-95 transition-all px-3.5 py-2 rounded-xl bg-white border border-slate-200 shadow-sm flex items-center gap-1.5"
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                Reset
+            </button>
+        </div>
+
+        <!-- Geschiedenis balk -->
+        <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Dierenketting</span>
+                <span id="counterText" class="text-xs font-bold text-violetbrand-700 bg-violetbrand-50 border border-violetbrand-100 px-2.5 py-0.5 rounded-full">0 dieren</span>
+            </div>
+            <div id="historyContainer" class="flex items-center gap-2 overflow-x-auto no-scrollbar min-h-[2rem] pb-0.5">
+                <span class="text-sm text-slate-400 italic">Nog geen dieren toegevoegd</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Midden: Hoofdkaart, Hints/Suggesties & Invoerformulier -->
+    <main class="flex-1 flex flex-col items-center justify-center px-4 py-4 w-full max-w-md mx-auto gap-4">
+        <!-- Hoofdkaart -->
+        <div id="animalCard" class="w-full bg-white rounded-[2rem] shadow-[0_20px_50px_-15px_rgba(109,40,217,0.16)] border border-slate-200/70 p-7 flex flex-col items-center justify-center relative overflow-hidden select-none min-h-[190px]">
+            <!-- Subtiele decoratieve vormen -->
+            <div class="absolute -top-12 -right-12 w-32 h-32 bg-violetbrand-50 rounded-full opacity-90 pointer-events-none"></div>
+            <div class="absolute -bottom-12 -left-12 w-28 h-28 bg-slate-100 rounded-full opacity-80 pointer-events-none"></div>
+
+            <!-- Subtitel -->
+            <span id="cardEyebrow" class="hidden text-xs font-bold uppercase tracking-widest text-slate-400 mb-2 relative z-10">Laatste dier</span>
+
+            <!-- Grote titel (lege staat of huidig dier) -->
+            <div id="animalDisplay" class="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 relative z-10 text-center break-words max-w-full">
+                Begin de ketting!
+            </div>
+
+            <!-- Instructie tekst -->
+            <p id="statusText" class="text-sm sm:text-base font-medium text-slate-500 mt-3 relative z-10 text-center">
+                Typ zelf het eerste dier om te starten
+            </p>
+        </div>
+
+        <!-- Hints vak (standaard verborgen) -->
+        <div id="hintsBox" class="hidden w-full bg-violetbrand-50 border border-violetbrand-200/80 px-4 py-3 rounded-2xl shadow-sm transition-all duration-200">
+            <span class="block text-[11px] font-bold uppercase tracking-wider text-violetbrand-700 mb-1">💡 Hint</span>
+            <p id="hintText" class="text-sm font-medium text-slate-700 leading-snug"></p>
+        </div>
+
+        <!-- Suggesties vak (standaard verborgen) -->
+        <div id="suggestionsBox" class="hidden w-full bg-white border border-slate-200/90 px-4 py-3 rounded-2xl shadow-sm transition-all duration-200">
+            <span class="block text-[11px] font-bold uppercase tracking-wider text-violetbrand-700 mb-2">✨ Suggesties (tik om in te vullen)</span>
+            <div id="suggestionsList" class="flex flex-wrap gap-2">
+                <!-- Gevuld door JavaScript -->
+            </div>
+        </div>
+
+        <!-- Invoerformulier -->
+        <form id="animalForm" onsubmit="submitAnimal(event)" class="w-full flex flex-col gap-2.5">
+            <div class="flex flex-col sm:flex-row gap-2.5">
+                <input
+                    id="animalInput"
+                    type="text"
+                    autocomplete="off"
+                    autocapitalize="words"
+                    spellcheck="false"
+                    placeholder="Typ een dier..."
+                    class="w-full sm:flex-1 min-w-0 px-4 py-4 rounded-2xl bg-white border border-slate-300 focus:border-violetbrand-600 focus:ring-2 focus:ring-violetbrand-500/25 focus:outline-none text-slate-900 placeholder-slate-400 text-lg font-semibold transition-all shadow-sm"
+                />
+                <button
+                    type="submit"
+                    id="addBtn"
+                    class="w-full sm:w-auto flex-shrink-0 px-6 py-4 rounded-2xl bg-violetbrand-600 hover:bg-violetbrand-700 active:bg-violetbrand-800 text-white font-extrabold text-base tracking-wide shadow-[0_10px_24px_-6px_rgba(124,58,237,0.55)] active:shadow-none active:translate-y-0.5 transition-all flex items-center justify-center gap-2 select-none"
+                >
+                    <span>Voeg toe</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Inline fout-/succesmelding -->
+            <p id="feedbackMessage" class="min-h-[1.25rem] text-sm font-semibold text-center transition-all"></p>
+        </form>
+    </main>
+
+    <!-- Onderkant: Twee schakelaars (beide standaard UIT) -->
+    <footer class="w-full max-w-md mx-auto px-4 pb-6 pt-1 flex flex-col gap-3">
+        <!-- Schakelaar 1: Hints tonen -->
+        <div
+            class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm flex items-center justify-between cursor-pointer"
+            onclick="document.getElementById('hintsToggle').click()"
+        >
+            <div class="flex flex-col pr-3">
+                <span class="text-sm font-bold text-slate-800">Hints tonen</span>
+                <span class="text-xs text-slate-500">Korte omschrijving van een dier</span>
+            </div>
+            <div class="relative inline-block w-12 align-middle select-none flex-shrink-0" onclick="event.stopPropagation()">
+                <input type="checkbox" id="hintsToggle" onchange="toggleHints()" class="sr-only peer" />
+                <div class="w-12 h-7 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-violetbrand-600 shadow-inner"></div>
+            </div>
+        </div>
+
+        <!-- Schakelaar 2: Suggesties tonen -->
+        <div
+            class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm flex items-center justify-between cursor-pointer"
+            onclick="document.getElementById('suggestionsToggle').click()"
+        >
+            <div class="flex flex-col pr-3">
+                <span class="text-sm font-bold text-slate-800">Suggesties tonen</span>
+                <span class="text-xs text-slate-500">3 klikbare diernamen als voorbeeld</span>
+            </div>
+            <div class="relative inline-block w-12 align-middle select-none flex-shrink-0" onclick="event.stopPropagation()">
+                <input type="checkbox" id="suggestionsToggle" onchange="toggleSuggestions()" class="sr-only peer" />
+                <div class="w-12 h-7 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-violetbrand-600 shadow-inner"></div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Uitgebreide Nederlandse dierenlijst voor alle letters A t/m Z
+        const ANIMALS_DB = {
+            a: [
+                { name: 'Aap', hint: 'Slim klimdier dat dol is op bananen.' },
+                { name: 'Arend', hint: 'Krachtige roofvogel met een scherp zicht.' },
+                { name: 'Alpaca', hint: 'Wollig dier uit Zuid-Amerika dat lijkt op een kleine lama.' }
+            ],
+            b: [
+                { name: 'Beer', hint: 'Groot, harig dier dat van honing houdt.' },
+                { name: 'Bever', hint: 'Knaagdier met een platte staart dat dammen bouwt.' },
+                { name: 'Bizon', hint: 'Groot rund met een dikke bruine vacht en korte hoorns.' }
+            ],
+            c: [
+                { name: 'Cavia', hint: 'Klein, gezellig knaagdier dat vaak als huisdier wordt gehouden.' },
+                { name: 'Chimpansee', hint: 'Mensachtige aap die erg intelligent is.' },
+                { name: 'Cobra', hint: 'Giftige slang die zijn nek breed kan opzetten.' }
+            ],
+            d: [
+                { name: 'Dolfijn', hint: 'Slim en speels zeedier dat uit het water springt.' },
+                { name: 'Das', hint: 'Zwart-wit gestreept dier dat in een burcht onder de grond woont.' },
+                { name: 'Duif', hint: 'Vogel die je veel in de stad ziet en koerende geluidjes maakt.' }
+            ],
+            e: [
+                { name: 'Egel', hint: 'Klein dier met stekels dat zich kan oprollen.' },
+                { name: 'Eland', hint: 'Grootste hertensoort met een indrukwekkend gewei.' },
+                { name: 'Eend', hint: 'Watervogel die kwaakt en zwemvliezen heeft.' }
+            ],
+            f: [
+                { name: 'Flamingo', hint: 'Hoge roze vogel die graag op één poot staat.' },
+                { name: 'Fret', hint: 'Langwerpig, speels roofdiertje verwant aan de bunzing.' },
+                { name: 'Fazant', hint: 'Kleurrijke grondvogel met een lange staart.' }
+            ],
+            g: [
+                { name: 'Giraf', hint: 'Het hoogste landdier ter wereld met een enorme nek.' },
+                { name: 'Gorilla', hint: 'De grootste en sterkste mensaap uit het oerwoud.' },
+                { name: 'Gans', hint: 'Grote watervogel die bekend staat om zijn luide gegak.' }
+            ],
+            h: [
+                { name: 'Hert', hint: 'Sierlijk bosdier waarbij de mannetjes een gewei dragen.' },
+                { name: 'Hond', hint: 'De trouwste viervoeter van de mens die graag blaft.' },
+                { name: 'Hamster', hint: 'Klein knaagdier dat voer bewaart in zijn wangzakken.' }
+            ],
+            i: [
+                { name: 'IJsbeer', hint: 'Grote witte beer uit de koude poolstreken.' },
+                { name: 'Impala', hint: 'Sierlijke Afrikaanse antilope die ver kan springen.' },
+                { name: 'Iguana', hint: 'Grote groene hagedis die van warmte houdt.' }
+            ],
+            j: [
+                { name: 'Jaguar', hint: 'Gevlekte katachtige uit de regenwouden van Zuid-Amerika.' },
+                { name: 'Jachtluipaard', hint: 'Het snelste landdier ter wereld, ook wel cheeta genoemd.' },
+                { name: 'Jakhals', hint: 'Hondachtig roofdier uit Afrika en Azië.' }
+            ],
+            k: [
+                { name: 'Kangoeroe', hint: 'Australisch buideldier dat met grote sprongen beweegt.' },
+                { name: 'Konijn', hint: 'Zacht dier met lange oren dat dol is op wortels.' },
+                { name: 'Krokodil', hint: 'Groot reptiel met een lange snuit en scherpe tanden.' }
+            ],
+            l: [
+                { name: 'Leeuw', hint: 'De koning der dieren met indrukwekkende manen.' },
+                { name: 'Lama', hint: 'Zuid-Amerikaans dier met een lange nek dat kan spugen.' },
+                { name: 'Luiaard', hint: 'Dier dat bijna altijd ondersteboven in bomen hangt.' }
+            ],
+            m: [
+                { name: 'Muis', hint: 'Heel klein knaagdier met een lange dunne staart.' },
+                { name: 'Mier', hint: 'Klein insect dat in grote kolonies samenwerkt.' },
+                { name: 'Meeuw', hint: 'Witte vogel die je vooral bij de zee en het strand ziet.' }
+            ],
+            n: [
+                { name: 'Neushoorn', hint: 'Zwaar dier met één of twee hoorns op zijn snuit.' },
+                { name: 'Nijlpaard', hint: 'Groot rond dier dat graag in het water ligt.' },
+                { name: 'Nerts', hint: 'Slank pelsdiertje dat graag bij rivieren leeft.' }
+            ],
+            o: [
+                { name: 'Olifant', hint: 'Het grootste landdier met grote oren en een lange slurf.' },
+                { name: 'Otter', hint: 'Speels waterdier dat dol is op vissen.' },
+                { name: 'Okapi', hint: 'Zeldzaam bosdier met zebra-strepen op zijn poten.' }
+            ],
+            p: [
+                { name: 'Pinguïn', hint: 'Zwart-witte vogel die niet vliegt maar snel zwemt.' },
+                { name: 'Panda', hint: 'Zwart-witte beer die vooral bamboe eet.' },
+                { name: 'Papegaai', hint: 'Kleurrijke vogel die mensen kan napraten.' }
+            ],
+            q: [
+                { name: 'Quokka', hint: 'Klein buideldier uit Australië dat altijd lijkt te lachen.' },
+                { name: 'Quetzal', hint: 'Groene tropische vogel met een zeer lange staart.' },
+                { name: 'Quoll', hint: 'Gevlekt buidelroofdier uit Australië.' }
+            ],
+            r: [
+                { name: 'Rendier', hint: 'Hert uit het hoge noorden, bekend van de arrenslee.' },
+                { name: 'Reiger', hint: 'Watervogel met lange poten die stil op vis wacht.' },
+                { name: 'Rat', hint: 'Slim knaagdier dat groter is dan een muis.' }
+            ],
+            s: [
+                { name: 'Slang', hint: 'Lang reptiel zonder poten dat kronkelend beweegt.' },
+                { name: 'Schildpad', hint: 'Dier dat zijn eigen stevige schild op zijn rug draagt.' },
+                { name: 'Stokstaartje', hint: 'Klein Afrikaans roofdiertje dat rechtop op de uitkijk staat.' }
+            ],
+            t: [
+                { name: 'Tijger', hint: 'Grote oranje katachtige met zwarte strepen.' },
+                { name: 'Toekan', hint: 'Tropische vogel met een enorme, felgekleurde snavel.' },
+                { name: 'Tapir', hint: 'Zwaar dier met een korte, beweeglijke snuit.' }
+            ],
+            u: [
+                { name: 'Uil', hint: 'Nachtvogel met grote ogen die zijn kop ver kan draaien.' },
+                { name: 'Uakari', hint: 'Aap uit het Amazonegebied met een opvallend rood gezicht.' },
+                { name: 'Urson', hint: 'Boomstekelvarken uit Noord-Amerika.' }
+            ],
+            v: [
+                { name: 'Vos', hint: 'Slim oranje-rood dier met een dikke pluimstaart.' },
+                { name: 'Vleermuis', hint: 'Het enige zoogdier dat echt kan vliegen.' },
+                { name: 'Varken', hint: 'Roze boerderijdier met een krulstaart.' }
+            ],
+            w: [
+                { name: 'Wolf', hint: 'Groot hondachtig roofdier dat in een roedel leeft.' },
+                { name: 'Walvis', hint: 'Het grootste dier dat ooit op aarde heeft geleefd.' },
+                { name: 'Wasbeer', hint: 'Dier met een zwart masker op zijn gezicht.' }
+            ],
+            x: [
+                { name: 'Xerus', hint: 'Afrikaanse grondeekhoorn met een stekelige vacht.' },
+                { name: 'Xenopus', hint: 'Afrikaanse klauwkikker die vooral onder water leeft.' },
+                { name: 'Xiphias', hint: 'Wetenschappelijke naam voor de zwaardvis.' }
+            ],
+            y: [
+                { name: 'Yak', hint: 'Langharig rund uit de bergen van de Himalaya.' },
+                { name: 'Yeti-krab', hint: 'Witte diepzeekrab met harige scharen.' },
+                { name: 'Yapok', hint: 'Zuid-Amerikaanse wateropossum die goed kan zwemmen.' }
+            ],
+            z: [
+                { name: 'Zebra', hint: 'Afrikaans paardachtig dier met zwart-witte strepen.' },
+                { name: 'Zeehond', hint: 'Zeedier dat graag lui op een zandbank ligt.' },
+                { name: 'Zwaan', hint: 'Grote witte watervogel met een lange gebogen hals.' }
+            ]
+        };
+
+        // Applicatie status (begint helemaal LEEG)
+        let chain = [];
+        let usedNormalized = new Set();
+        let showHints = false;
+        let showSuggestions = false;
+
+        // DOM elementen
+        const counterText = document.getElementById('counterText');
+        const historyContainer = document.getElementById('historyContainer');
+        const cardEyebrow = document.getElementById('cardEyebrow');
+        const animalDisplay = document.getElementById('animalDisplay');
+        const statusText = document.getElementById('statusText');
+        const hintsBox = document.getElementById('hintsBox');
+        const hintText = document.getElementById('hintText');
+        const suggestionsBox = document.getElementById('suggestionsBox');
+        const suggestionsList = document.getElementById('suggestionsList');
+        const animalInput = document.getElementById('animalInput');
+        const feedbackMessage = document.getElementById('feedbackMessage');
+        const hintsToggle = document.getElementById('hintsToggle');
+        const suggestionsToggle = document.getElementById('suggestionsToggle');
+
+        // Normaliseer tekst: haal spaties weg, kleine letters en verwijder accenten/trema's
+        function normalizeText(text) {
+            return text
+                .trim()
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '');
+        }
+
+        // Haal alleen de letters over voor betrouwbare begin-/eindlettercontrole
+        function lettersOnly(text) {
+            return normalizeText(text).replace(/[^a-z]/g, '');
+        }
+
+        // Haal de eerste of laatste echte letter op
+        function getFirstLetter(word) {
+            const cleaned = lettersOnly(word);
+            return cleaned ? cleaned.charAt(0) : '';
+        }
+
+        function getLastLetter(word) {
+            const cleaned = lettersOnly(word);
+            return cleaned ? cleaned.slice(-1) : '';
+        }
+
+        // Formatteer naam netjes met beginhoofdletter
+        function formatDisplayName(text) {
+            const trimmed = text.trim();
+            if (!trimmed) return '';
+            return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+        }
+
+        // Werk de hoofdkaart bij (lege staat of huidig dier met paarse laatste letter)
+        function updateAnimalDisplay(animate = false) {
+            if (chain.length === 0) {
+                cardEyebrow.classList.add('hidden');
+                animalDisplay.className = 'text-3xl sm:text-4xl font-black tracking-tight text-slate-900 relative z-10 text-center break-words max-w-full';
+                animalDisplay.textContent = 'Begin de ketting!';
+                statusText.className = 'text-sm sm:text-base font-medium text-slate-500 mt-3 relative z-10 text-center';
+                statusText.textContent = 'Typ zelf het eerste dier om te starten';
+                return;
+            }
+
+            const currentAnimal = chain[chain.length - 1];
+            const requiredLetter = getLastLetter(currentAnimal).toUpperCase();
+
+            // Zoek de laatste echte letter in de originele tekst om die groot en paars uit te lichten
+            let lastLetterIndex = currentAnimal.length - 1;
+            while (lastLetterIndex > 0 && !/[a-zA-Z\u00C0-\u024F]/.test(currentAnimal[lastLetterIndex])) {
+                lastLetterIndex--;
+            }
+
+            const beforeLast = currentAnimal.slice(0, lastLetterIndex);
+            const lastChar = currentAnimal[lastLetterIndex].toUpperCase();
+            const afterLast = currentAnimal.slice(lastLetterIndex + 1);
+
+            cardEyebrow.classList.remove('hidden');
+            animalDisplay.className = 'text-4xl sm:text-5xl font-black tracking-tight text-slate-900 relative z-10 text-center break-words max-w-full';
+            animalDisplay.innerHTML = `${beforeLast}<span class="text-violetbrand-600 inline-block text-5xl sm:text-6xl align-baseline ml-0.5">${lastChar}</span>${afterLast}`;
+
+            statusText.className = 'text-sm sm:text-base font-semibold text-slate-600 mt-3 relative z-10 text-center';
+            statusText.innerHTML = `Volgend dier begint met: <span class="font-extrabold text-violetbrand-700 bg-violetbrand-50 border border-violetbrand-200 px-2.5 py-0.5 rounded-lg">${requiredLetter}</span>`;
+
+            if (animate) {
+                animalDisplay.classList.remove('animate-pop');
+                void animalDisplay.offsetWidth;
+                animalDisplay.classList.add('animate-pop');
+            }
+        }
+
+        // Werk de geschiedenisbalk bovenin en de teller bij
+        function updateHistory() {
+            counterText.textContent = chain.length === 1 ? '1 dier' : `${chain.length} dieren`;
+
+            if (chain.length === 0) {
+                historyContainer.innerHTML = '<span class="text-sm text-slate-400 italic">Nog geen dieren toegevoegd</span>';
+                return;
+            }
+
+            historyContainer.innerHTML = chain.map((animal, index) => {
+                const isLatest = index === chain.length - 1;
+                const chipClasses = isLatest
+                    ? 'bg-violetbrand-600 text-white shadow-sm ring-2 ring-violetbrand-200'
+                    : 'bg-slate-100 text-slate-700';
+                const arrow = index < chain.length - 1
+                    ? '<span class="text-slate-300 text-xs font-bold select-none">→</span>'
+                    : '';
+
+                return `<span class="flex-shrink-0 px-3 py-1 rounded-full text-sm font-bold ${chipClasses}">${animal}</span>${arrow}`;
+            }).join('');
+
+            // Scroll automatisch naar het nieuwste dier
+            historyContainer.scrollLeft = historyContainer.scrollWidth;
+        }
+
+        // Haal beschikbare (nog niet gebruikte) dieren op voor een beginletter
+        function getOptionsForLetter(letter) {
+            const list = ANIMALS_DB[letter] || [];
+            return list.filter(item => !usedNormalized.has(normalizeText(item.name)));
+        }
+
+        // Werk het Hints-vak bij
+        function updateHints() {
+            if (!showHints) {
+                hintsBox.classList.add('hidden');
+                return;
+            }
+
+            if (chain.length === 0) {
+                hintText.textContent = 'Tip: Begin met een leuk dier dat niet op een moeilijke letter eindigt, zoals Aap, Hond, Vos of Beer!';
+                hintsBox.classList.remove('hidden');
+                return;
+            }
+
+            const requiredLetter = getLastLetter(chain[chain.length - 1]);
+            const available = getOptionsForLetter(requiredLetter);
+
+            if (available.length > 0) {
+                hintText.textContent = available[0].hint;
+            } else {
+                hintText.textContent = `Bedenk een ander dier dat begint met de letter ${requiredLetter.toUpperCase()}!`;
+            }
+
+            hintsBox.classList.remove('hidden');
+        }
+
+        // Werk het Suggesties-vak bij met 3 klikbare diernamen
+        function updateSuggestions() {
+            if (!showSuggestions) {
+                suggestionsBox.classList.add('hidden');
+                return;
+            }
+
+            let items = [];
+            if (chain.length === 0) {
+                // Drie leuke starters als de ketting nog leeg is
+                items = [
+                    { name: 'Aap' },
+                    { name: 'Hond' },
+                    { name: 'Vos' }
+                ];
+            } else {
+                const requiredLetter = getLastLetter(chain[chain.length - 1]);
+                items = getOptionsForLetter(requiredLetter).slice(0, 3);
+            }
+
+            if (items.length > 0) {
+                suggestionsList.innerHTML = items.map(item => `
+                    <button
+                        type="button"
+                        onclick="useSuggestion('${item.name.replace(/'/g, "\\'")}')"
+                        class="px-3.5 py-2 rounded-xl bg-violetbrand-50 hover:bg-violetbrand-100 active:scale-95 text-violetbrand-700 border border-violetbrand-200 text-sm font-bold transition-all"
+                    >
+                        ${item.name}
+                    </button>
+                `).join('');
+            } else {
+                const requiredLetter = getLastLetter(chain[chain.length - 1]).toUpperCase();
+                suggestionsList.innerHTML = `<span class="text-sm text-slate-500 italic">Geen ongebruikte suggesties meer voor de letter ${requiredLetter}.</span>`;
+            }
+
+            suggestionsBox.classList.remove('hidden');
+        }
+
+        // Vul een gekozen suggestie direct in het invoerveld in
+        function useSuggestion(name) {
+            animalInput.value = name;
+            animalInput.focus();
+            setFeedback('', '');
+        }
+
+        // Schakelaar: Hints tonen aan/uit
+        function toggleHints() {
+            showHints = hintsToggle.checked;
+            updateHints();
+        }
+
+        // Schakelaar: Suggesties tonen aan/uit
+        function toggleSuggestions() {
+            showSuggestions = suggestionsToggle.checked;
+            updateSuggestions();
+        }
+
+        // Toon feedbackmelding onder het invoerveld
+        function setFeedback(message, type) {
+            feedbackMessage.textContent = message;
+            feedbackMessage.className = 'min-h-[1.25rem] text-sm font-semibold text-center transition-all';
+            if (type === 'error') {
+                feedbackMessage.classList.add('text-rose-600');
+            } else if (type === 'success') {
+                feedbackMessage.classList.add('text-emerald-600');
+            } else {
+                feedbackMessage.classList.add('text-slate-500');
+            }
+        }
+
+        // Toon foutmelding + subtiele shake-animatie op het invoerveld
+        function triggerInputError(message) {
+            setFeedback(message, 'error');
+            animalInput.classList.remove('animate-shake', 'border-rose-400');
+            void animalInput.offsetWidth;
+            animalInput.classList.add('animate-shake', 'border-rose-400');
+
+            setTimeout(() => {
+                animalInput.classList.remove('border-rose-400');
+            }, 900);
+
+            if (navigator.vibrate) {
+                navigator.vibrate([25, 35, 25]);
+            }
+        }
+
+        // Verwerk het toevoegen van een dier
+        function submitAnimal(event) {
+            event.preventDefault();
+
+            const rawValue = animalInput.value.trim();
+            const normalized = normalizeText(rawValue);
+            const onlyLetters = lettersOnly(rawValue);
+
+            // 1. Controleer of invoer niet leeg is en letters bevat
+            if (!rawValue || onlyLetters.length === 0) {
+                triggerInputError('Typ eerst een dier in!');
+                return;
+            }
+
+            // 2. Controleer op dubbele dieren (hoofdletter- en accent-ongevoelig)
+            if (usedNormalized.has(normalized)) {
+                triggerInputError(`${formatDisplayName(rawValue)} is al genoemd! Kies een ander dier.`);
+                return;
+            }
+
+            // 3. Vanaf het 2e dier: controleer of beginletter overeenkomt met laatste letter vorige dier
+            if (chain.length > 0) {
+                const previousAnimal = chain[chain.length - 1];
+                const requiredLetter = getLastLetter(previousAnimal);
+                const typedFirstLetter = getFirstLetter(rawValue);
+
+                if (typedFirstLetter !== requiredLetter) {
+                    triggerInputError(`Het volgende dier moet beginnen met een ${requiredLetter.toUpperCase()}!`);
+                    return;
+                }
+            }
+
+            // Geldige invoer: voeg toe aan de ketting
+            const formattedName = formatDisplayName(rawValue);
+            chain.push(formattedName);
+            usedNormalized.add(normalized);
+
+            animalInput.value = '';
+            setFeedback(`Top! "${formattedName}" is toegevoegd.`, 'success');
+
+            if (navigator.vibrate) {
+                navigator.vibrate(20);
+            }
+
+            updateAnimalDisplay(true);
+            updateHistory();
+            updateHints();
+            updateSuggestions();
+        }
+
+        // Reset het spel volledig naar de lege beginstaat
+        function resetGame() {
+            chain = [];
+            usedNormalized = new Set();
+
+            animalInput.value = '';
+            setFeedback('', '');
+
+            updateAnimalDisplay(false);
+            updateHistory();
+            updateHints();
+            updateSuggestions();
+        }
+
+        // Initialiseer het spel bij het openen
+        resetGame();
+    </script>
+</body>
+</html>

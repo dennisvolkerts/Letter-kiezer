@@ -47,8 +47,7 @@
     .welcome-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(31, 41, 55, 0.45);
-      backdrop-filter: blur(4px);
+      background: rgba(31, 41, 55, 0.55);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -598,42 +597,76 @@
     };
 
     const EXCLUDED_WORDS = new Set(["aas"]);
+    const EXCEPTION_WORDS = new Set(["dodo"]); // Enige andere uitzondering op de regel (naast huisregel 'stefan')
 
     const VALID_ANIMALS_LIST = [
-      "aap","aardvark","aardvarken","aal","albatross","albatros","alpaca","alligator","anaconda","ansjovis","antilope","arend","armadillo","axolotl",
-      "baars","baviaan","beer","beestje","bever","bizon","blauwe vinvis","bloedzuiger","boa","bok","bonobo","bot","brulkikker","buffel","buizerd","bultrug","bij",
-      "capibara","cavia","chimpansee","chinchilla","cheetah","cicade","civetkat","cobra","cockapoo","corgi","coyote","creme",
-      "das","degoe","delfin","dolfijn","dromedaris","duif","duizendpoot","dwerghamster","dwerggeit","dwergkonijn","dwergmaki","dwergpinguin","dwergschildpad","dwergvinvis",
-      "eekhoorn","eend","eendje","egel","ekster","eland","emoe","ezel",
-      "fazant","flamingo","fret","fuut",
-      "gaai","gazelle","geit","gekko","gerbil","gibbon","gier","giraf","giraffe","gnoe","gordeldier","goudhamster","goudvis","gorilla","graskarper","graspieper","grutto","guinea",
-      "haai","hamster","hagedis","haring","havik","hert","hond","hommel","hoen","horzel","huisjesslak","hyena",
-      "ibis","ijsbeer","ijsvogel","impala","indri","inktvis","insecten",
-      "jachtluipaard","jaguar","jakhals",
-      "kaaiman","kabeljauw","kakkerlak","kameleon","kameel","kanarie","kangoeroe","kapoen","karper","kat","kater","kever","kievit","kikker","kip","kiwi","kleine panda","koala","koe","koekoek","kokkel","kokerjuffer","kolibrie","komodovaraan","konijn","koolmees","koraal","kraai","krab","kreeft","krekel","krokodil","kwal",
-      "lama","landschildpad","leeuw","leguaan","lemur","libelle","lieveheersbeestje","luipaard","luiaard","lynx",
-      "makreel","maki","mamoet","mammoet","manta","marter","meerval","mees","meeuw","mier","mierenegel","miereneter","mijt","miljoenpoot","mol","mossel","moth","mot","motje","mug","muis","mus","muskusrat",
-      "nachtegaal","neushoorn","nijlpaard","nerts",
-      "ocelot","oester","okapi","olifant","ooievaar","oorwurm","orang-oetan","orangoetan","orka","otter","os",
-      "paard","paling","panda","panter","papegaai","parkiet","pauw","pelikaan","pinguin","pinguïn","piraña","piranha","pissebed","poema","poes","pony","poolbeer","poolvos","potvis","puffervis","python",
-      "quokka","quetzal",
-      "raaf","rat","ree","regenworm","reiger","rendier","reuzenpanda","rode panda","roodborstje","rog","rups","rupsje",
-      "salamander","sardine","schelp","schildpad","schildpadden","schol","schorpioen","schaap","scholekster","schrijver","slak","naaktslak","huisjesslak","zeeslak","wijngaardslak","slakje","slang","snoek","snoekbaars","specht","spin","spreeuw","sprinkhaan","stefan","stekelvarken","steenbolk","stier","stokstaartje","struisvogel",
-      "tapir","tarantula","tarbot","teek","tijger","toekan","tong","tonijn","tortelduif","trol","troepiaal","tucan",
+      // Zoogdieren
+      "aap","aardvark","aardvarken","aal","addax","agouti","albatros","albatross","alpaca","antilope","armadillo","ayaye","axolotl",
+      "baviaan","beer","beestje","bever","bizon","blauwe vinvis","bloedzuiger","boa","bok","bonobo","bosmuis","bosuil","bruinvis","buffel","bultrug","buidelduivel","buidelrat","buidelwolf","bunzing",
+      "capibara","cavia","chimpansee","chinchilla","cheetah","civetkat","coati","coyote","creme",
+      "das","degoe","delfin","dolfijn","dromedaris","dugong","dwerghamster","dwerggeit","dwergkonijn","dwergmaki","dwergnijlpaard","dwergotter","dwergpinguin","dwergpotvis","dwergschildpad","dwergvinvis","dwergwalvis",
+      "eekhoorn","egel","eland","elft","emoe","ezel",
+      "fennek","fret","fossa",
+      "gazelle","geit","genetkat","gerbil","gibbon","giraf","giraffe","gnoe","gordeldier","gorilla","goudhamster","goudjakhals","goudkat","goudmol","grijze zeehond","grondhoorn","guinea",
+      "haai","hamster","hert","hinde","hond","hyena",
+      "ijsbeer","impala","indri","inktvis",
+      "jachtluipaard","jaguar","jakhals","jerboa",
+      "kaaiman","kameel","kangoeroe","kapucijnaap","kariboe","kat","kater","keizertamarin","kinkajou","kleine panda","koala","koe","konijn","koolmees","kuifleeuwerik",
+      "lama","landschildpad","leeuw","leeuwin","leguaan","lemur","luiaard","luipaard","lynx",
+      "makreel","maki","mamoet","mammoet","manta","marmot","marter","meerkoet","meerkat","mierenegel","miereneter","mol","moeflon","muskusos","muskusrat",
+      "narwal","neushoorn","nijlpaard","nerts","neusbeer",
+      "ocelot","okapi","olifant","onager","oorwurm","orang-oetan","orangoetan","orka","otter","os",
+      "paard","paka","panda","panter","paradijsvogel","pika","pinguin","pinguïn","piraña","piranha","platypus","poema","poes","pony","poolbeer","poolvos","potvis","prezevski paard","przewalskipaard","pronghorn",
+      "quokka",
+      "raaf","rat","ree","rehbok","rendier","reuzenmiereneter","reuzenotter","reuzenpanda","rode panda","roodborstje","rog","roodhert","rosse vleermuis",
+      "sabelantilope","salamander","schaap","schildpad","schol","schubdier","seawolf","serval","siamang","siberische tijger","springbok","steenbok","stekelvarken","stier","stokstaartje","tapir","tasmaanse duivel","tijger","titi","toendra wolf","tuimelaar",
       "uil","urial",
-      "valk","varaan","varken","vink","vis","visje","vissen","vleermuis","vlieg","vlo","vlinder","vogels","vogeltje","vos","vuurvliegje",
-      "walrus","walvis","wants","wasbeer","wasbeerhond","waterjuffer","wesp","wezel","wielrenner","witvis","woestijnrat","wolf","wombat","worm","wulp",
-      "xiphophorus","xenopus",
+      "varken","veulen","vicuña","vis","visotter","vleermuis","vos","wallaby","walrus","walvis","wasbeer","wasbeerhond","waterbuffel","waterhert","waterrat","waterzwijn","wezel","wilde hond","wildebeest","wolf","wombat","woestijnrat","woestijnvos",
       "yak",
-      "zebra","zalm","zeeanemoon","zeebrasem","zeeduivel","zeeegel","zeehond","zeekoe","zeekomkommer","zeekwal","kompaskwal","blauweschijfkwal","zeeleeuw","zeeotter","zeepaardje","zeeschildpad","zeeslak","zeester","zeug","zwaan","zwaluw","zwijn",
-      "kalf","kalfje","puppy","pup","puppytje","kitten","kittentje","veulen","veulentje","lam","lammetje","big","biggetje","kuiken","kuikentje","welp","welpje",
-      "kikkervisje","larve","pop","jong","hondje","katje","poesje","koetje","paardje","schaapje","varkenje","konijntje","muisje",
-      "vaars","pink","ram","ooi","hamel","hengst","merrie","ruin","barg","haan","hen","reu","teef",
-      "golden retriever","labrador","duitse herder","herdershond","teckel","poedel","chihuahua","bulldog","franse bulldog","engelse bulldog",
-      "husky","siberische husky","border collie","beagle","boxer","dalmatier","dalmatiër","jack russell","shiba","shiba inu","rottweiler","maltezer","sint bernard","sint-bernard",
-      "siamees","perzische kat","maine coon","britse korthaar","ragdoll","sphynx","bengaal",
-      "fries","shetlander","shetlandpony","arabier","fjord","haflinger","appaloosa",
-      "rifhaai","hamerhaai","witte haai","tijgerhaai","walvishaai","citroenhaai","luipaardhaai","doornhaai","verpleegsterhaai","reuzenmanta","grijze zeehond","tuimelaar"
+      "zebra","zeboe","zeehond","zeekoe","zeeleeuw","zeeotter","zeeschildpad","zwijn",
+
+      // Vogels
+      "aalsscholver","arend","avocet",
+      "baardmannetje","bakker","bastaardarend","bonte specht","boomklever","boomkruiper","brandgans","bruine kiekendief","buizerd","bijeneter",
+      "casuaris","condor","craanvogel",
+      "dodo","duif","dwergstern",
+      "eend","eendje","ekster","emoe","enz","epauletspreeuw",
+      "fazant","flamingo","fratercula","fregatvogel","fuut",
+      "gaai","gans","gier","goudhaantje","goudplevier","graspieper","grutto",
+      "havik","heggemus","houtduif","houting",
+      "ibis","ijsvogel","jan-van-gent",
+      "kaketoe","kalkoen","kanarie","kauw","keeuw","kievit","kingfisher","kip","kiwi","koekoek","kolibrie","koolmees","kopergans","korhoen","kraai","kraanvogel","kruipertje","kuifeend","kuiken","kwartel",
+      "lammergier","leeuwerik","lepelaar","lijster","lori",
+      "maraboe","meeuw","merel","meerkoet","mees","mus","nachtegaal","nachtzwaluw","nandoe","nijlgans",
+      "ooievaar","oehoe","oeverloper","orpheusspotvogel","ostrich",
+      "papegaai","papegaaiduiker","parkiet","pauw","pelikaan","pinguïn","pimpelmees","pitta","plevier","poelsnip",
+      "raaf","ral","regenwulp","reiger","rietzanger","roek","roodborstje","roodkeelduiker","rotgans","rupsvogel",
+      "scholekster","schorpioen","siberische kraanvogel","sneeuwuil","specht","sperwer","spreeuw","staartmees","steenarend","steltkluut","stormvogel","struisvogel","sultanhoen",
+      "taling","torenvalk","toekan","tortelduif","trappe","troepiaal","tureluur",
+      "uil","uilen","ijsuil","kerkuil","ransuil","steenuil","velduil",
+      "valk","vink","vliegenvanger","vogeltje","vogels","voorjaarsuil",
+      "waterhoen","waterral","wulp",
+      "ijsvogel","ijsvogels",
+      "zilvermeeuw","zilverreiger","zwaluw","zwaan","zwarte ooievaar","zwarte zwaan",
+
+      // Vissen & haaien
+      "aal","ansjovis","baars","barracuda","beekforel","blei","bot","brasem","cichlide","doornhaai","dorsch","elft","forel","goudvis","graskarper","guppy","haai","hamerhaai","haring","heek","heilbot","karper","karpers","kieuwvis","kob","koikarper","koraalduivel","kruipertje","kwabaal",
+      "lantarenvis","longvis","luipaardhaai","makreel","manta","meerval","murene","naaldvis","paling","pijlstaartrog","piraña","piranha","platvis","pos","potvis","puffervis","rifhaai","rog","rooie poon","salm","sardine","schol","snoek","snoekbaars","steenbolk","steur","stekelbaars","tarbot","tijgerhaai","tilapia","tong","tonijn","verpleegsterhaai","vliegende vis","walvishaai","witvis","witte haai","zeebaars","zeebrasem","zeeduivel","zeepaardje","zeewolf","zeelt","zonnevis","zwaardvis",
+
+      // Reptielen & amfibieën
+      "adder","alligator","anaconda","axolotl","boa","brulkikker","chameleon","cobra","gekko","gila monster","groene kikker","hagedis","huisgekko","kaaiman","kameleon","klapperslang","komodovaraan","koningspython","koraalslang","krokodil","leguaan","landschildpad","mamba","moerasschildpad","python","ratelslang","ringslang","salamander","schildpad","schildpadden","slang","varaan","vuursalamander","waterschildpad","zeeschildpad","zwartkoppython",
+
+      // Insecten, spinnen & geleedpotigen
+      "bladluis","bloedzuiger","boktor","bromvlieg","bij","cicade","dagpauwoog","duizendpoot","eendagsvlieg","emelt","fruitvlieg","galwesp","goudtor","graspop","grashopper","hommel","hoornaar","horzel","insect","insecten","kakkerlak","kever","kikkervisje","kokerjuffer","krab","kreeft","krekel","larve","libelle","lieveheersbeestje","luis","mijt","miljoenpoot","mier","mot","motje","mug","nachtvlinder","neushoornkever","oorwurm","pissebed","pop","rups","rupsje","schorpioen","schrijver","sint-jansvlinder","slak","spin","sprinkhaan","stekelvarken","tarantula","teek","termijt","tor","vlieg","vlo","vlinder","vuurvliegje","wants","waterjuffer","waterloper","watertor","wesp","zijderups",
+
+      // Weekdieren, kwallen & overig zeeleven
+      "blauweschijfkwal","doopvontschelp","huisjesslak","inktvis","kokkel","kompaskwal","koraal","krulslak","kwal","mossel","naaktslak","octopus","oester","poliep","schelp","slakje","zeekomkommer","zeekwal","zeeslak","zeester","zeespons","zeeegel","zeeanemoon","wijngaardslak",
+
+      // Jonge dieren, geslachtsnamen & rassen
+      "appaloosa","arabier","barg","beagle","bengaal","big","biggetje","border collie","boxer","britse korthaar","bulldog","chihuahua","citroenhaai","dalmatier","dalmatiër","duitse herder","engelse bulldog","fjord","franse bulldog","fries","golden retriever","haan","haflinger","hamel","hen","hengst","herdershond","hondje","husky","jack russell","jong","kalf","kalfje","katje","kitten","kittentje","koetje","konijntje","kuiken","kuikentje","labrador","lam","lammetje","maine coon","maltezer","merrie","muisje","ooi","paardje","perzische kat","pink","poedel","poesje","pup","puppy","puppytje","ragdoll","ram","reu","rottweiler","ruin","schaapje","shiba","shiba inu","siberische husky","siamees","sint bernard","sint-bernard","sphynx","teckel","teef","vaars","varkenje","veulen","veulentje","welp","welpje",
+
+      // Huisregel
+      "stefan"
     ];
 
     function normalizeText(str) {
@@ -654,6 +687,7 @@
 
     function isAcceptedAnimal(normalized) {
       if (!normalized || EXCLUDED_WORDS.has(normalized)) return false;
+      if (EXCEPTION_WORDS.has(normalized)) return true;
       if (VALID_ANIMALS.has(normalized)) return true;
 
       const candidates = [];

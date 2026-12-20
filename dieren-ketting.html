@@ -73,6 +73,26 @@
             animation: shake 0.32s ease-in-out;
         }
 
+        /* Pulserende animatie voor de microfoonknop tijdens het luisteren */
+        @keyframes micPulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.55);
+                transform: scale(1);
+            }
+            50% {
+                box-shadow: 0 0 0 12px rgba(225, 29, 72, 0);
+                transform: scale(1.06);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(225, 29, 72, 0);
+                transform: scale(1);
+            }
+        }
+
+        .animate-mic-pulse {
+            animation: micPulse 1.3s ease-in-out infinite;
+        }
+
         /* Verberg scrollbalk voor de geschiedenisrij */
         .no-scrollbar::-webkit-scrollbar {
             display: none;
@@ -155,16 +175,31 @@
 
         <!-- Invoerformulier -->
         <form id="animalForm" onsubmit="submitAnimal(event)" class="w-full flex flex-col gap-2.5">
-            <div class="flex flex-col sm:flex-row gap-2.5">
-                <input
-                    id="animalInput"
-                    type="text"
-                    autocomplete="off"
-                    autocapitalize="words"
-                    spellcheck="false"
-                    placeholder="Typ een dier..."
-                    class="w-full sm:flex-1 min-w-0 px-4 py-4 rounded-2xl bg-white border border-slate-300 focus:border-violetbrand-600 focus:ring-2 focus:ring-violetbrand-500/25 focus:outline-none text-slate-900 placeholder-slate-400 text-lg font-semibold transition-all shadow-sm"
-                />
+            <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+                <div class="flex items-center gap-2 flex-1 min-w-0">
+                    <input
+                        id="animalInput"
+                        type="text"
+                        autocomplete="off"
+                        autocapitalize="words"
+                        spellcheck="false"
+                        placeholder="Typ of spreek een dier..."
+                        class="w-full flex-1 min-w-0 px-4 py-4 rounded-2xl bg-white border border-slate-300 focus:border-violetbrand-600 focus:ring-2 focus:ring-violetbrand-500/25 focus:outline-none text-slate-900 placeholder-slate-400 text-lg font-semibold transition-all shadow-sm"
+                    />
+                    <button
+                        type="button"
+                        id="micBtn"
+                        onclick="toggleSpeechRecognition()"
+                        aria-label="Spreek een dier in"
+                        title="Spreek een dier in"
+                        class="flex-shrink-0 w-14 h-14 rounded-full bg-violetbrand-100 hover:bg-violetbrand-200 active:scale-95 text-violetbrand-700 border-2 border-violetbrand-200 flex items-center justify-center shadow-sm transition-all select-none"
+                    >
+                        <svg id="micIcon" xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4m-4 0h8" />
+                        </svg>
+                    </button>
+                </div>
                 <button
                     type="submit"
                     id="addBtn"
@@ -350,6 +385,134 @@
             ]
         };
 
+        // Uitgebreide lijst van bestaande Nederlandse dierennamen (A t/m Z) voor strenge validatie
+        // Alle namen worden automatisch genormaliseerd (kleine letters, zonder accenten)
+        const RAW_VALID_ANIMALS = [
+            // A
+            'aap', 'aal', 'aalscholver', 'aardvarken', 'aardwolf', 'adder', 'adelaar', 'agapornis',
+            'albatros', 'alligator', 'alpaca', 'anaconda', 'ansjovis', 'antilope', 'ara', 'arend', 'armadillo',
+            // B
+            'baviaan', 'baars', 'bedwants', 'beer', 'beluga', 'berggeit', 'bergleeuw', 'bever', 'beverrat',
+            'bij', 'bizon', 'bladluis', 'blauwborst', 'bloedzuiger', 'boa', 'bok', 'bongo', 'bonobo',
+            'boomkikker', 'boomklever', 'boomkruiper', 'boomkangoeroe', 'boomslang', 'bosuil', 'bot',
+            'brander', 'brasem', 'brulaap', 'buffel', 'buizerd', 'bultrug', 'bunzing', 'buulbuul',
+            // C
+            'caiman', 'capibara', 'capucijnaap', 'cavia', 'cheeta', 'chimpansee', 'chinchilla', 'cicade',
+            'civetkat', 'cobra', 'cockerspaniel', 'condor', 'coyote',
+            // D
+            'daas', 'dromedaris', 'das', 'degoe', 'dingo', 'doejong', 'dolfijn', 'doodshoofdaap', 'dorade',
+            'draak', 'drietand', 'duif', 'duizendpoot', 'dwergnijlpaard',
+            // E
+            'eekhoorn', 'eend', 'egel', 'ekster', 'eland', 'elft', 'emu', 'eskimohond', 'ezel',
+            // F
+            'fazant', 'fennek', 'flamingo', 'fluitkikker', 'forel', 'fregatvogel', 'fret', 'frietkikker', 'fuut',
+            // G
+            'gaai', 'gans', 'garnaal', 'gazelle', 'geit', 'gekko', 'gerbil', 'gier', 'giraf', 'giraffe',
+            'glimworm', 'gnoe', 'goliathkever', 'gorilla', 'goudhaantje', 'goudhamster', 'goudvis', 'grauwe gans',
+            'grasmus', 'grizzlybeer', 'groenling', 'grote bonte specht', 'gruis', 'gup', 'guppy',
+            // H
+            'haai', 'haan', 'haas', 'hagedis', 'hamster', 'havik', 'heggemus', 'hermelijn', 'hert',
+            'hoen', 'hommel', 'hond', 'honingbij', 'hop', 'hoornaar', 'horzel', 'houtduif', 'huiskat',
+            'huismus', 'humboldtpinguïn', 'hyena',
+            // I
+            'ibis', 'ichneumon', 'iguana', 'ijsbeer', 'ijsvogel', 'impala', 'indri',
+            // J
+            'jachtluipaard', 'jaguar', 'jakhals', 'jak', 'jan-van-gent', 'jararaca',
+            // K
+            'kaaiman', 'kabels', 'kabeljauw', 'kaketoe', 'kalkoen', 'kameleon', 'kameel', 'kanarie',
+            'kangoeroe', 'kapel', 'kapucijnaap', 'karper', 'kasuaris', 'kat', 'kater', 'kauw', 'keeshond',
+            'kei', 'kerkuil', 'kever', 'kievit', 'kikker', 'kip', 'kiwi', 'klaauw', 'kloek', 'kluut',
+            'knaagdier', 'koala', 'koek', 'koekoek', 'koet', 'kolibrie', 'konijn', 'koningspinguïn',
+            'koolmees', 'koraal', 'koraalduivel', 'koudbloedige', 'kraai', 'krab', 'kreeft', 'krekel',
+            'krokodil', 'kuiken', 'kwal', 'kwikstaart',
+            'kalf', 'kalfje', 'kitten', 'koe', 'kuikentje', 'katje', 'kikkervisje',
+            // B (boerderij & jonge dieren)
+            'big', 'biggetje', 'barg',
+            // H (boerderij & jonge dieren)
+            'hen', 'hengst', 'hamel', 'hondje',
+            // L (boerderij & jonge dieren)
+            'lam', 'lammetje', 'larve',
+            // M (boerderij & jonge dieren)
+            'merrie',
+            // O (boerderij & jonge dieren)
+            'ooi',
+            // P (boerderij & jonge dieren)
+            'pink', 'poesje', 'pop', 'pup', 'puppy', 'puppytje',
+            // R (boerderij & jonge dieren)
+            'ram', 'reu', 'ruin',
+            // T (boerderij & jonge dieren)
+            'teef',
+            // V (boerderij & jonge dieren)
+            'vaars',
+            // W (boerderij & jonge dieren)
+            'welp',
+            // Z (boerderij & jonge dieren)
+            'zeug',
+            // L
+            'lama', 'lamantijn', 'langoest', 'leeuw', 'leeuwerik', 'leguaan', 'lemming', 'lemur',
+            'lepelaar', 'libel', 'lieveheersbeestje', 'lijster', 'loerie', 'lori', 'luiaard', 'luipaard', 'lynx',
+            // M
+            'maki', 'makreel', 'mamba', 'mandril', 'manta', 'marter', 'meerkat', 'mees', 'meeuw',
+            'merel', 'mestkever', 'mier', 'miereneter', 'mijnwerker', 'miljoenenpoot', 'milt', 'mol',
+            'monarchvlinder', 'moeflon', 'mormeldier', 'mosasaurus', 'mot', 'muilezel', 'muis', 'mus',
+            'muskusos', 'muskusrat', 'mustang', 'muzel',
+            // N
+            'nachtegaal', 'nandoe', 'narwal', 'neushoorn', 'neushoornkever', 'nerts', 'nijlpaard', 'noordse stern',
+            // O
+            'ocelot', 'octopus', 'okapi', 'olifant', 'oorworm', 'opossum', 'orang-oetan', 'orka', 'os',
+            'otter', 'oehoe', 'oester',
+            // P
+            'paard', 'paling', 'panda', 'panter', 'papegaai', 'papegaaiduiker', 'parkiet', 'pauw',
+            'pelikaan', 'penseelaap', 'pimpelmees', 'pinguïn', 'piranha', 'pissebed', 'pitbull', 'platvis',
+            'poema', 'poes', 'pony', 'potvis', 'prairiehond', 'prinses', 'puffervis', 'puma', 'python',
+            // Q
+            'quetzal', 'quokka', 'quoll',
+            // R
+            'raaf', 'rat', 'ratelslang', 'reiger', 'rendier', 'reuzenpanda', 'reuzenschildpad', 'ribkwal',
+            'rietzanger', 'ringslang', 'rode panda', 'roek', 'rog', 'roodborst', 'roodborstje', 'rotsduif',
+            'rups',
+            // S
+            'salamander', 'sardine', 'schaap', 'schol', 'schorpioen', 'schildpad', 'scholekster',
+            'serval', 'siamang', 'siervis', 'sint-jakobsschelp', 'slak', 'slang', 'slechtvalk', 'slijmvis',
+            'smient', 'snater', 'snoek', 'snoekbaars', 'specht', 'sperwer', 'spin', 'spitsmuis', 'spreeuw',
+            'springbok', 'sprinkhaan', 'staartmees', 'stekelvarken', 'steur', 'stier', 'stinkdier',
+            'stokstaartje', 'struisvogel', 'suikereekhoorn', 'zandhagedis',
+            // T
+            'taipan', 'tamarin', 'tapir', 'tarantula', 'teek', 'termiet', 'tijger', 'toekan', 'tonijn',
+            'torenvalk', 'tortelduif', 'triton', 'tuinbonen', 'tuinheggemus', 'tuinslak', 'tulp',
+            // U
+            'uakari', 'uil', 'urson',
+            // V
+            'valk', 'vampiervleermuis', 'varaan', 'varken', 'veulen', 'vink', 'vis', 'vleermuis', 'vlieg',
+            'vlinder', 'vlo', 'vos', 'vuurvliegje',
+            // W
+            'walrus', 'walvis', 'walvishaai', 'wants', 'wasbeer', 'waterbuffel', 'waterjuffer', 'watermol',
+            'waterrat', 'waterschildpad', 'weidehommel', 'wesp', 'wezel', 'wielwebspin', 'wildebeest',
+            'wild zwijn', 'winterkoning', 'witgat', 'woelmuis', 'wolf', 'wombat', 'wulp',
+            // X
+            'xenopus', 'xerus', 'xiphias',
+            // Y
+            'yak', 'yapok', 'yeti-krab',
+            // Z
+            'zalm', 'zandloper', 'zebra', 'zeeduivel', 'zeehond', 'zeeleeuw', 'zeepaardje', 'zeeschildpad',
+            'zeester', 'zeeëgel', 'zijderups', 'zilvermeeuw', 'zilvervisje', 'zwarte wouw', 'zwaan', 'zwaluw',
+            'zwijn', 'zwaardvis'
+        ];
+
+        // Vul een snelle Set met genormaliseerde dierennamen (inclusief alles uit ANIMALS_DB)
+        const VALID_ANIMALS = new Set();
+        function normalizeAnimalKey(text) {
+            return text
+                .trim()
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '');
+        }
+        RAW_VALID_ANIMALS.forEach(name => VALID_ANIMALS.add(normalizeAnimalKey(name)));
+        Object.values(ANIMALS_DB).forEach(list => {
+            list.forEach(item => VALID_ANIMALS.add(normalizeAnimalKey(item.name)));
+        });
+
         // Applicatie status (begint helemaal LEEG)
         let chain = [];
         let usedNormalized = new Set();
@@ -370,6 +533,132 @@
         const feedbackMessage = document.getElementById('feedbackMessage');
         const hintsToggle = document.getElementById('hintsToggle');
         const suggestionsToggle = document.getElementById('suggestionsToggle');
+        const micBtn = document.getElementById('micBtn');
+
+        // Spraakherkenning status (Web Speech API)
+        const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition = null;
+        let isListening = false;
+        let speechHandledResult = false;
+
+        // Initialiseer Nederlandse spraakherkenning als de browser het ondersteunt
+        function initSpeechRecognition() {
+            if (!SpeechRecognitionAPI) {
+                return null;
+            }
+
+            const rec = new SpeechRecognitionAPI();
+            rec.lang = 'nl-NL';
+            rec.interimResults = false;
+            rec.maxAlternatives = 1;
+            rec.continuous = false;
+
+            rec.onstart = () => {
+                isListening = true;
+                speechHandledResult = false;
+                updateMicButtonUI(true);
+                setFeedback('Luisteren... spreek een dier in!', 'listening');
+                if (navigator.vibrate) {
+                    navigator.vibrate(20);
+                }
+            };
+
+            rec.onresult = (event) => {
+                speechHandledResult = true;
+                const transcript = event.results?.[0]?.[0]?.transcript || '';
+                const cleaned = cleanSpokenAnimal(transcript);
+
+                if (!cleaned) {
+                    setFeedback('Ik heb je niet goed verstaan. Probeer het nog eens!', 'error');
+                    return;
+                }
+
+                animalInput.value = formatDisplayName(cleaned);
+                // Dien het ingesproken dier direct in voor controle
+                submitAnimal(new Event('submit', { cancelable: true }));
+            };
+
+            rec.onerror = (event) => {
+                speechHandledResult = true;
+                isListening = false;
+                updateMicButtonUI(false);
+
+                if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                    setFeedback('De microfoon is geblokkeerd. Geef eerst toestemming in je browser.', 'error');
+                } else if (event.error === 'no-speech') {
+                    setFeedback('Ik hoorde niets. Tik op de microfoon en spreek een dier in!', 'error');
+                } else if (event.error === 'audio-capture') {
+                    setFeedback('Geen microfoon gevonden op dit apparaat.', 'error');
+                } else if (event.error === 'network') {
+                    setFeedback('Geen internetverbinding voor spraakherkenning.', 'error');
+                } else if (event.error !== 'aborted') {
+                    setFeedback('Oeps, ik kon je niet goed verstaan. Probeer het nog eens!', 'error');
+                }
+            };
+
+            rec.onend = () => {
+                const wasListening = isListening;
+                isListening = false;
+                updateMicButtonUI(false);
+                if (wasListening && !speechHandledResult) {
+                    setFeedback('Ik heb je niet goed verstaan. Probeer het nog eens!', 'error');
+                }
+            };
+
+            return rec;
+        }
+
+        // Schoon ingesproken tekst op: verwijder leestekens en voorloop-lidwoorden ('de ', 'het ', 'een ')
+        function cleanSpokenAnimal(text) {
+            let cleaned = text
+                .trim()
+                .replace(/^[.,!?;:"'()\[\]]+|[.,!?;:"'()\[\]]+$/g, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+
+            cleaned = cleaned.replace(/^(de|het|een)\s+/i, '').trim();
+            return cleaned;
+        }
+
+        // Werk de uitstraling van de microfoonknop bij
+        function updateMicButtonUI(listening) {
+            if (!micBtn) return;
+            if (listening) {
+                micBtn.classList.remove('bg-violetbrand-100', 'hover:bg-violetbrand-200', 'text-violetbrand-700', 'border-violetbrand-200');
+                micBtn.classList.add('bg-rose-600', 'hover:bg-rose-700', 'text-white', 'border-rose-300', 'animate-mic-pulse');
+                micBtn.setAttribute('aria-label', 'Stop met luisteren');
+                micBtn.setAttribute('title', 'Stop met luisteren');
+            } else {
+                micBtn.classList.add('bg-violetbrand-100', 'hover:bg-violetbrand-200', 'text-violetbrand-700', 'border-violetbrand-200');
+                micBtn.classList.remove('bg-rose-600', 'hover:bg-rose-700', 'text-white', 'border-rose-300', 'animate-mic-pulse');
+                micBtn.setAttribute('aria-label', 'Spreek een dier in');
+                micBtn.setAttribute('title', 'Spreek een dier in');
+            }
+        }
+
+        // Start of stop spraakherkenning bij een tik op de microfoonknop
+        function toggleSpeechRecognition() {
+            if (!SpeechRecognitionAPI) {
+                setFeedback('Spraakherkenning wordt helaas niet ondersteund in deze browser. Gebruik Chrome of Edge.', 'error');
+                return;
+            }
+
+            if (!recognition) {
+                recognition = initSpeechRecognition();
+            }
+
+            if (isListening) {
+                speechHandledResult = true;
+                recognition.stop();
+                return;
+            }
+
+            try {
+                recognition.start();
+            } catch (err) {
+                setFeedback('Kon de microfoon niet starten. Probeer het zo nog eens.', 'error');
+            }
+        }
 
         // Normaliseer tekst: haal spaties weg, kleine letters en verwijder accenten/trema's
         function normalizeText(text) {
@@ -562,6 +851,8 @@
                 feedbackMessage.classList.add('text-rose-600');
             } else if (type === 'success') {
                 feedbackMessage.classList.add('text-emerald-600');
+            } else if (type === 'listening') {
+                feedbackMessage.classList.add('text-rose-600', 'font-bold');
             } else {
                 feedbackMessage.classList.add('text-slate-500');
             }
@@ -613,6 +904,12 @@
                     triggerInputError(`Het volgende dier moet beginnen met een ${requiredLetter.toUpperCase()}!`);
                     return;
                 }
+            }
+
+            // 4. Controleer of het woord een echt, bestaand Nederlands dier is
+            if (!VALID_ANIMALS.has(normalized)) {
+                triggerInputError('Geen bekend dier! Typ een bestaand dier in het Nederlands.');
+                return;
             }
 
             // Geldige invoer: voeg toe aan de ketting

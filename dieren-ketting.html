@@ -61,6 +61,7 @@
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
+      display: none;
     }
 
     .welcome-card {
@@ -72,6 +73,8 @@
       text-align: center;
       box-shadow: 0 20px 40px rgba(109, 40, 217, 0.18);
       border: 1px solid var(--primary-light);
+      position: relative;
+      z-index: 101;
     }
 
     .welcome-card h2 {
@@ -97,6 +100,7 @@
       font-size: 1rem;
       font-weight: 700;
       cursor: pointer;
+      touch-action: manipulation;
       transition: background 0.15s ease, transform 0.1s ease;
     }
 
@@ -452,9 +456,29 @@
     <div class="welcome-card">
       <h2>Dierenketting</h2>
       <p>De laatste letter van jouw dier wordt de eerste letter van het volgende dier.</p>
-      <button id="startGameBtn" class="welcome-btn" type="button">Oké, ik snap het!</button>
+      <button id="startGameBtn" class="welcome-btn" type="button" onclick="closeWelcome()">Oké, ik snap het!</button>
     </div>
   </div>
+
+  <script>
+    let welcomeClosedAt = 0;
+    function closeWelcome() {
+      const now = Date.now();
+      if (now - welcomeClosedAt < 300) return;
+      welcomeClosedAt = now;
+      const overlay = document.getElementById("welcomeOverlay");
+      if (overlay) {
+        overlay.classList.add("hidden");
+        overlay.style.display = "none";
+      }
+      const input = document.getElementById("animalInput");
+      if (input) {
+        setTimeout(() => {
+          try { input.focus(); } catch (_) {}
+        }, 120);
+      }
+    }
+  </script>
 
   <main class="app">
     <!-- Geschiedenisbalk -->
@@ -544,7 +568,6 @@
   </main>
 
   <script>
-    // Korte hints en suggesties per beginletter (A t/m Z)
     const LETTER_HELP = {
       a: { hint: "Groot zoogdier dat goed in bomen klimt en dol is op bananen.", suggestions: ["Aap", "Arend", "Albatross"] },
       b: { hint: "Groot, harig dier dat van honing en vis houdt.", suggestions: ["Beer", "Bever", "Buffel"] },
@@ -570,4 +593,281 @@
       v: { hint: "Wollig of juist sluw dier met een mooie staart.", suggestions: ["Vos", "Varken", "Veulen"] },
       w: { hint: "Grootste dier ter wereld dat in de oceaan leeft.", suggestions: ["Walvis", "Wolf", "Worm"] },
       x: { hint: "Kleine Zuid-Amerikaanse vis met een lichtgevende kleur.", suggestions: ["Xiphophorus", "Xenopus"] },
-      y: { hint: "Langharig rund dat hoog in
+      y: { hint: "Langharig rund dat hoog in de bergen leeft.", suggestions: ["Yak"] },
+      z: { hint: "Zwart-wit gestreept paardachtig dier uit Afrika.", suggestions: ["Zebra", "Zwaan", "Zeehond"] }
+    };
+
+    const VALID_ANIMALS_LIST = [
+      "aap","aardvark","aal","albatross","albatros","alpaca","alligator","anaconda","ansjovis","antilope","arend","armadillo","axolotl",
+      "baviaan","beer","bever","bizon","bloedzuiger","boa","bok","bonobo","brulkikker","buffel","buizerd","bij",
+      "cavia","chimpansee","chinchilla","cheetah","civetkat","cobra","cockapoo","corgi","coyote","creme",
+      "das","delfin","dolfijn","dromedaris","duif","duizendpoot","dwerggeit","dwergkonijn","dwergmaki","dwergpinguin","dwergvinvis",
+      "eekhoorn","eend","egel","ekster","eland","emoe","ezel",
+      "fazant","flamingo","fret","fuut",
+      "gaai","gazelle","geit","gekko","gibbon","gier","giraf","giraffe","gnoe","goudvis","gorilla","graskarper","graspieper","grutto","guinea",
+      "haai","hamster","hagedis","haring","havik","hert","hond","hommel","hoen","horzel","hyena",
+      "ibis","ijsbeer","ijsvogel","impala","indri","inktvis",
+      "jachtluipaard","jaguar","jakhals",
+      "kaaiman","kabeljauw","kameleon","kameel","kanarie","kangoeroe","kapoen","karper","kat","kater","kever","kievit","kikker","kip","kiwi","koala","koe","koekoek","koolmees","kraai","krab","kreeft","krekel","krokodil",
+      "lama","leeuw","leguaan","lemur","libelle","lieveheersbeestje","luipaard","luiaard","lynx",
+      "makreel","maki","mamoet","mammoet","manta","marter","meerval","mees","meeuw","mier","miereneter","mol","moth","mot","mug","muis","mus","muskusrat",
+      "nachtegaal","neushoorn","nijlpaard","nerts",
+      "ocelot","okapi","olifant","ooievaar","orang-oetan","orangoetan","orka","otter","os",
+      "paard","paling","panda","panter","papegaai","parkiet","pauw","pelikaan","pinguin","pinguïn","piraña","piranha","poema","poes","pony","potvis","puffervis","python",
+      "quokka","quetzal",
+      "raaf","rat","ree","regenworm","reiger","rendier","reuzenpanda","roodborstje","rog","rups",
+      "salamander","sardine","schildpad","schol","schorpioen","schaap","scholekster","slak","slang","snoek","snoekbaars","specht","spin","spreeuw","sprinkhaan","stefan","stekelvarken","stier","struisvogel",
+      "tapir","tarantula","tijger","toekan","tonijn","tortelduif","trol","troepiaal","tucan",
+      "uil","urial",
+      "valk","varken","vink","vis","vleermuis","vlieg","vlo","vlinder","vos","vuurvliegje",
+      "walrus","walvis","wasbeer","wesp","wezel","wielrenner","witvis","wolf","wombat","worm","wulp",
+      "xiphophorus","xenopus",
+      "yak",
+      "zebra","zalm","zeebrasem","zeeduivel","zeehond","zeekoe","zeeleeuw","zeeotter","zeeschildpad","zeester","zeug","zwaan","zwaluw","zwijn",
+      "kalf","kalfje","puppy","pup","puppytje","kitten","kittentje","veulen","veulentje","lam","lammetje","big","biggetje","kuiken","kuikentje","welp","welpje",
+      "kikkervisje","larve","pop","jong","hondje","katje","poesje","koetje","paardje","schaapje","varkenje","konijntje","muisje",
+      "vaars","pink","ram","ooi","hamel","hengst","merrie","ruin","barg","haan","hen","reu","teef",
+      "golden retriever","labrador","duitse herder","herdershond","teckel","poedel","chihuahua","bulldog","franse bulldog","engelse bulldog",
+      "husky","siberische husky","border collie","beagle","boxer","dalmatier","dalmatiër","jack russell","shiba","shiba inu","rottweiler","maltezer","sint bernard","sint-bernard",
+      "siamees","perzische kat","maine coon","britse korthaar","ragdoll","sphynx","bengaal",
+      "fries","shetlander","shetlandpony","arabier","fjord","haflinger","appaloosa",
+      "rifhaai","hamerhaai","witte haai","tijgerhaai","walvishaai","citroenhaai","luipaardhaai","doornhaai","verpleegsterhaai","reuzenmanta","grijze zeehond","tuimelaar"
+    ];
+
+    function normalizeText(str) {
+      return str
+        .trim()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[.,!?;:"'()\[\]]+/g, "")
+        .replace(/\s+/g, " ");
+    }
+
+    const VALID_ANIMALS = new Set(VALID_ANIMALS_LIST.map(normalizeText));
+    Object.values(LETTER_HELP).forEach(item => {
+      item.suggestions.forEach(s => VALID_ANIMALS.add(normalizeText(s)));
+    });
+
+    let chain = [];
+    let requiredLetter = null;
+
+    const welcomeOverlay = document.getElementById("welcomeOverlay");
+    const startGameBtn = document.getElementById("startGameBtn");
+    const counterEl = document.getElementById("counter");
+    const resetBtn = document.getElementById("resetBtn");
+    const chainScroll = document.getElementById("chainScroll");
+    const currentWordEl = document.getElementById("currentWord");
+    const subStatusEl = document.getElementById("subStatus");
+    const hintBox = document.getElementById("hintBox");
+    const hintText = document.getElementById("hintText");
+    const suggestionsBox = document.getElementById("suggestionsBox");
+    const suggestionsList = document.getElementById("suggestionsList");
+    const animalForm = document.getElementById("animalForm");
+    const animalInput = document.getElementById("animalInput");
+    const micBtn = document.getElementById("micBtn");
+    const feedbackEl = document.getElementById("feedback");
+    const toggleHints = document.getElementById("toggleHints");
+    const toggleSuggestions = document.getElementById("toggleSuggestions");
+
+    startGameBtn.addEventListener("pointerup", closeWelcome);
+    startGameBtn.addEventListener("click", closeWelcome);
+
+    function showFeedback(message, type = "") {
+      feedbackEl.textContent = message;
+      feedbackEl.className = "feedback" + (type ? ` ${type}` : "");
+    }
+
+    function triggerShake() {
+      animalInput.classList.remove("shake");
+      void animalInput.offsetWidth;
+      animalInput.classList.add("shake");
+      if (navigator.vibrate) navigator.vibrate(80);
+    }
+
+    function updateHelpers() {
+      if (!requiredLetter || !LETTER_HELP[requiredLetter]) {
+        hintBox.classList.remove("visible");
+        suggestionsBox.classList.remove("visible");
+        return;
+      }
+
+      const help = LETTER_HELP[requiredLetter];
+
+      if (toggleHints.checked) {
+        hintText.textContent = help.hint;
+        hintBox.classList.add("visible");
+      } else {
+        hintBox.classList.remove("visible");
+      }
+
+      if (toggleSuggestions.checked) {
+        suggestionsList.innerHTML = "";
+        help.suggestions.forEach(name => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "suggestion-chip";
+          btn.textContent = name;
+          btn.addEventListener("click", () => {
+            animalInput.value = name;
+            animalInput.focus();
+          });
+          suggestionsList.appendChild(btn);
+        });
+        suggestionsBox.classList.add("visible");
+      } else {
+        suggestionsBox.classList.remove("visible");
+      }
+    }
+
+    function renderChain() {
+      const count = chain.length;
+      counterEl.textContent = count === 1 ? "1 dier" : `${count} dieren`;
+
+      if (count === 0) {
+        chainScroll.innerHTML = '<p class="empty-chain">Nog geen dieren gespeeld.</p>';
+        currentWordEl.textContent = "Begin de ketting!";
+        subStatusEl.textContent = "Typ of spreek zelf het eerste dier in om te starten.";
+        animalInput.placeholder = "Typ een dier...";
+        requiredLetter = null;
+        updateHelpers();
+        return;
+      }
+
+      chainScroll.innerHTML = "";
+      chain.forEach((word, index) => {
+        const chip = document.createElement("span");
+        chip.className = "chip" + (index === chain.length - 1 ? " latest" : "");
+        chip.textContent = word;
+        chainScroll.appendChild(chip);
+      });
+      chainScroll.scrollLeft = chainScroll.scrollWidth;
+
+      const latest = chain[chain.length - 1];
+      const prefix = latest.slice(0, -1);
+      const lastChar = latest.slice(-1);
+      currentWordEl.innerHTML = `${prefix}<span class="last-letter">${lastChar}</span>`;
+
+      const normalizedLast = normalizeText(lastChar);
+      requiredLetter = normalizedLast;
+      subStatusEl.innerHTML = `Volgend dier begint met: <strong>${lastChar.toUpperCase()}</strong>`;
+      animalInput.placeholder = `Dier met de letter ${lastChar.toUpperCase()}...`;
+
+      updateHelpers();
+    }
+
+    function submitAnimal(rawValue) {
+      const cleanedDisplay = rawValue.trim().replace(/\s+/g, " ");
+      const normalized = normalizeText(cleanedDisplay);
+
+      if (!normalized) {
+        showFeedback("Typ of spreek eerst een dier in!", "error");
+        triggerShake();
+        return;
+      }
+
+      if (requiredLetter && !normalized.startsWith(requiredLetter)) {
+        showFeedback(`Dat dier moet beginnen met de letter "${requiredLetter.toUpperCase()}"!`, "error");
+        triggerShake();
+        return;
+      }
+
+      if (!VALID_ANIMALS.has(normalized)) {
+        showFeedback("Geen bekend dier! Typ een bestaand dier in het Nederlands.", "error");
+        triggerShake();
+        return;
+      }
+
+      if (chain.some(w => normalizeText(w) === normalized)) {
+        showFeedback(`"${cleanedDisplay}" is al genoemd! Kies een ander dier.`, "error");
+        triggerShake();
+        return;
+      }
+
+      const formatted = cleanedDisplay.charAt(0).toUpperCase() + cleanedDisplay.slice(1).toLowerCase();
+      chain.push(formatted);
+      animalInput.value = "";
+      showFeedback(`Goed zo! ${formatted} toegevoegd.`, "success");
+      if (navigator.vibrate) navigator.vibrate(25);
+      renderChain();
+    }
+
+    animalForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      submitAnimal(animalInput.value);
+    });
+
+    resetBtn.addEventListener("click", () => {
+      chain = [];
+      animalInput.value = "";
+      showFeedback("");
+      renderChain();
+      animalInput.focus();
+    });
+
+    toggleHints.addEventListener("change", updateHelpers);
+    toggleSuggestions.addEventListener("change", updateHelpers);
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isListening = false;
+
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = "nl-NL";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.addEventListener("start", () => {
+        isListening = true;
+        micBtn.classList.add("listening");
+        showFeedback("Luisteren... spreek een dier in!");
+      });
+
+      recognition.addEventListener("result", (event) => {
+        let transcript = event.results[0][0].transcript || "";
+        transcript = transcript
+          .replace(/[.,!?;:"'()]+/g, "")
+          .trim()
+          .replace(/^(de|het|een)\s+/i, "");
+
+        animalInput.value = transcript;
+        submitAnimal(transcript);
+      });
+
+      recognition.addEventListener("error", (event) => {
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+          showFeedback("Microfoon is geblokkeerd. Sta toegang toe in je browser.", "error");
+        } else if (event.error === "no-speech") {
+          showFeedback("Ik hoorde niets. Tik opnieuw en spreek duidelijk een dier in.", "error");
+        } else {
+          showFeedback("Spraakherkenning lukte even niet. Probeer opnieuw of typ het dier.", "error");
+        }
+      });
+
+      recognition.addEventListener("end", () => {
+        isListening = false;
+        micBtn.classList.remove("listening");
+      });
+
+      micBtn.addEventListener("click", () => {
+        if (isListening) {
+          recognition.stop();
+        } else {
+          try {
+            recognition.start();
+          } catch (_) {
+            recognition.stop();
+          }
+        }
+      });
+    } else {
+      micBtn.addEventListener("click", () => {
+        showFeedback("Spraakherkenning wordt niet ondersteund door deze browser. Typ het dier in!", "error");
+      });
+    }
+
+    renderChain();
+  </script>
+</body>
+</html>

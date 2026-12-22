@@ -33,6 +33,7 @@
       justify-content: center;
       padding: 16px;
       touch-action: manipulation;
+      overflow-x: hidden;
     }
 
     .app {
@@ -41,6 +42,7 @@
       display: flex;
       flex-direction: column;
       gap: 14px;
+      position: relative;
     }
 
     /* Welkomstscherm */
@@ -53,14 +55,10 @@
       justify-content: center;
       padding: 20px;
       z-index: 100;
-      transition: opacity 0.25s ease, visibility 0.25s ease;
     }
 
     .welcome-overlay.hidden {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-      display: none;
+      display: none !important;
     }
 
     .welcome-card {
@@ -72,8 +70,6 @@
       text-align: center;
       box-shadow: 0 20px 40px rgba(109, 40, 217, 0.18);
       border: 1px solid var(--primary-light);
-      position: relative;
-      z-index: 101;
     }
 
     .welcome-card h2 {
@@ -99,12 +95,9 @@
       font-size: 1rem;
       font-weight: 700;
       cursor: pointer;
-      touch-action: manipulation;
-      transition: background 0.15s ease, transform 0.1s ease;
     }
 
     .welcome-btn:active {
-      transform: scale(0.98);
       background: var(--primary-dark);
     }
 
@@ -154,10 +147,6 @@
       font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
-    }
-
-    .reset-btn:active {
-      background: #f3f4f6;
     }
 
     .chain-scroll {
@@ -270,10 +259,6 @@
       cursor: pointer;
     }
 
-    .suggestion-chip:active {
-      background: var(--primary-light);
-    }
-
     /* Invoer & Microfoon */
     .input-row {
       display: flex;
@@ -289,7 +274,6 @@
       padding: 13px 14px;
       font-size: 1rem;
       outline: none;
-      transition: border-color 0.15s ease;
     }
 
     .animal-input:focus {
@@ -307,7 +291,6 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: background 0.15s ease, transform 0.1s ease;
     }
 
     .mic-btn.listening {
@@ -333,12 +316,6 @@
       font-size: 1rem;
       font-weight: 700;
       cursor: pointer;
-      transition: background 0.15s ease, transform 0.1s ease;
-    }
-
-    .submit-btn:active {
-      transform: scale(0.98);
-      background: var(--primary-dark);
     }
 
     .feedback {
@@ -349,17 +326,10 @@
       text-align: center;
     }
 
-    .feedback.error {
-      color: var(--error);
-    }
+    .feedback.error { color: var(--error); }
+    .feedback.success { color: var(--success); }
 
-    .feedback.success {
-      color: var(--success);
-    }
-
-    .shake {
-      animation: shake 0.35s ease;
-    }
+    .shake { animation: shake 0.35s ease; }
 
     @keyframes shake {
       0%, 100% { transform: translateX(0); }
@@ -367,7 +337,7 @@
       40%, 80% { transform: translateX(6px); }
     }
 
-    /* Volledig klikbare toggles/sliders */
+    /* Toggles */
     .toggles {
       display: flex;
       flex-direction: column;
@@ -386,17 +356,10 @@
     .toggle-label-text {
       display: flex;
       flex-direction: column;
-      cursor: pointer;
     }
 
-    .toggle-label-text strong {
-      font-size: 0.95rem;
-    }
-
-    .toggle-label-text span {
-      font-size: 0.82rem;
-      color: var(--muted);
-    }
+    .toggle-label-text strong { font-size: 0.95rem; }
+    .toggle-label-text span { font-size: 0.82rem; color: var(--muted); }
 
     .switch {
       position: relative;
@@ -404,7 +367,6 @@
       width: 52px;
       height: 30px;
       flex-shrink: 0;
-      cursor: pointer;
     }
 
     .switch input {
@@ -424,7 +386,6 @@
       background: #d1d5db;
       border-radius: 999px;
       transition: background 0.2s ease;
-      cursor: pointer;
     }
 
     .slider::before {
@@ -440,47 +401,71 @@
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
     }
 
-    .switch input:checked + .slider {
-      background: var(--primary);
+    .switch input:checked + .slider { background: var(--primary); }
+    .switch input:checked + .slider::before { transform: translateX(22px); }
+
+    /* Confetti */
+    #confettiCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 200;
     }
 
-    .switch input:checked + .slider::before {
-      transform: translateX(22px);
+    .stefan-banner {
+      position: fixed;
+      top: 25%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.7);
+      background: #7c3aed;
+      color: #fff;
+      padding: 20px 32px;
+      border-radius: 24px;
+      font-size: 1.4rem;
+      font-weight: 800;
+      text-align: center;
+      box-shadow: 0 12px 40px rgba(109, 40, 217, 0.4);
+      z-index: 210;
+      pointer-events: none;
+      opacity: 0;
+      transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.25s ease;
+      border: 3px solid #fcd34d;
+    }
+
+    .stefan-banner.show {
+      transform: translate(-50%, -50%) scale(1);
+      opacity: 1;
+    }
+
+    .stefan-banner span {
+      display: block;
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-top: 6px;
+      color: #fef08a;
     }
   </style>
 </head>
 <body>
-  <!-- Welkomstscherm -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <div id="stefanBanner" class="stefan-banner">
+    Wow! We zijn het eens 🙃
+    <span>Speciale huisregel toegepast! 🎉</span>
+  </div>
+
   <div id="welcomeOverlay" class="welcome-overlay">
     <div class="welcome-card">
       <h2>Dierenketting</h2>
       <p>De laatste letter van jouw dier wordt de eerste letter van het volgende dier.</p>
-      <button id="startGameBtn" class="welcome-btn" type="button" onclick="closeWelcome()">Oké, ik snap het!</button>
+      <button id="startGameBtn" class="welcome-btn" type="button" onclick="document.getElementById('welcomeOverlay').classList.add('hidden'); document.getElementById('animalInput').focus();">Oké, ik snap het!</button>
     </div>
   </div>
 
-  <script>
-    let welcomeClosedAt = 0;
-    function closeWelcome() {
-      const now = Date.now();
-      if (now - welcomeClosedAt < 300) return;
-      welcomeClosedAt = now;
-      const overlay = document.getElementById("welcomeOverlay");
-      if (overlay) {
-        overlay.classList.add("hidden");
-        overlay.style.display = "none";
-      }
-      const input = document.getElementById("animalInput");
-      if (input) {
-        setTimeout(() => {
-          try { input.focus(); } catch (_) {}
-        }, 120);
-      }
-    }
-  </script>
-
   <main class="app">
-    <!-- Geschiedenisbalk -->
     <section class="card">
       <div class="top-bar">
         <h1>Dierenketting</h1>
@@ -494,7 +479,6 @@
       </div>
     </section>
 
-    <!-- Huidig dier & Hints/Suggesties -->
     <section class="card display-card">
       <h2 id="currentWord" class="current-word">Begin de ketting!</h2>
       <p id="subStatus" class="sub-status">Typ of spreek zelf het eerste dier in om te starten.</p>
@@ -510,24 +494,11 @@
       </div>
     </section>
 
-    <!-- Invoer + Microfoon -->
     <section class="card">
       <form id="animalForm" autocomplete="off">
         <div class="input-row">
-          <input
-            id="animalInput"
-            class="animal-input"
-            type="text"
-            placeholder="Typ een dier..."
-            enterkeyhint="done"
-          />
-          <button
-            id="micBtn"
-            class="mic-btn"
-            type="button"
-            title="Spreek een dier in"
-            aria-label="Spreek een dier in"
-          >
+          <input id="animalInput" class="animal-input" type="text" placeholder="Typ een dier..." enterkeyhint="done" />
+          <button id="micBtn" class="mic-btn" type="button" title="Spreek een dier in" aria-label="Spreek een dier in">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
               <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
@@ -540,7 +511,6 @@
       <p id="feedback" class="feedback"></p>
     </section>
 
-    <!-- Volledig klikbare schakelaars -->
     <section class="card toggles">
       <label class="toggle-row" for="toggleHints">
         <div class="toggle-label-text">
@@ -568,11 +538,11 @@
 
   <script>
     const LETTER_HELP = {
-      a: { hint: "Groot zoogdier dat goed in bomen klimt en dol is op bananen.", suggestions: ["Aap", "Arend", "Albatross"] },
+      a: { hint: "Groot zoogdier dat goed in bomen klimt en dol is op bananen.", suggestions: ["Aap", "Arend", "Albatros"] },
       b: { hint: "Groot, harig dier dat van honing en vis houdt.", suggestions: ["Beer", "Bever", "Buffel"] },
-      c: { hint: "Kleine, vrolijke hagedis die van kleur kan veranderen.", suggestions: ["Cavia", "Chinchilla", "Cheetah"] },
+      c: { hint: "Klein, schattig knaagdiertje dat vaak als huisdier wordt gehouden.", suggestions: ["Cavia", "Chinchilla", "Cheetah"] },
       d: { hint: "Slim zeedier dat hoog uit het water kan springen.", suggestions: ["Dolfijn", "Das", "Duif"] },
-      e: { hint: "Heel groot landdier met een lange slurf.", suggestions: ["Egel", "Eend", "Eekhoorn"] },
+      e: { hint: "Klein stekelig diertje dat zich oprolt tot een bolletje.", suggestions: ["Egel", "Eend", "Eekhoorn"] },
       f: { hint: "Roze vogel die graag op één poot in het water staat.", suggestions: ["Flamingo", "Fret", "Fazant"] },
       g: { hint: "Hoog dier met een hele lange nek en vlekken.", suggestions: ["Giraf", "Geit", "Goudvis"] },
       h: { hint: "Trouw huisdier dat blaft en graag een bal vangt.", suggestions: ["Hond", "Hamster", "Haai"] },
@@ -585,11 +555,11 @@
       o: { hint: "Groot, grijs dier met een lange slurf en grote oren.", suggestions: ["Olifant", "Otter", "Orang-oetan"] },
       p: { hint: "Zwart-witte vogel die niet kan vliegen maar wel geweldig zwemt.", suggestions: ["Pinguïn", "Paard", "Puppy"] },
       q: { hint: "Klein, vrolijk buideldier uit Australië dat lijkt te glimlachen.", suggestions: ["Quokka", "Quetzal"] },
-      r: { hint: "Slim, oranje-bruin roofdier met een dikke pluimstaart.", suggestions: ["Rifhaai", "Regenworm", "Rendier"] },
-      s: { hint: "Langzaam dier met een huisje op zijn rug.", suggestions: ["Slak", "Schildpad", "Slang"] },
+      r: { hint: "Dier met een gewei dat de slee van de Kerstman trekt.", suggestions: ["Rendier", "Rifhaai", "Regenworm"] },
+      s: { hint: "Zwart-wit dier dat een sterke geur kan verspreiden.", suggestions: ["Stinkdier", "Slak", "Schildpad"] },
       t: { hint: "Grote gestreepte katachtige uit Azië.", suggestions: ["Tijger", "Teckel", "Toekan"] },
       u: { hint: "Vogel met grote ogen die 's nachts wakker is.", suggestions: ["Uil", "Urial"] },
-      v: { hint: "Wollig of juist sluw dier met een mooie staart.", suggestions: ["Vos", "Varken", "Veulen"] },
+      v: { hint: "Sluw, roodbruin dier met een mooie pluimstaart.", suggestions: ["Vos", "Varken", "Veulen"] },
       w: { hint: "Grootste dier ter wereld dat in de oceaan leeft.", suggestions: ["Walvis", "Wolf", "Worm"] },
       x: { hint: "Kleine Zuid-Amerikaanse vis met een lichtgevende kleur.", suggestions: ["Xiphophorus", "Xenopus"] },
       y: { hint: "Langharig rund dat hoog in de bergen leeft.", suggestions: ["Yak"] },
@@ -600,70 +570,20 @@
     const EXCEPTION_WORDS = new Set(["dodo"]); // Enige andere uitzondering op de regel (naast huisregel 'stefan')
 
     const VALID_ANIMALS_LIST = [
-      // Zoogdieren
-      "aap","aardvark","aardvarken","aal","addax","agouti","albatros","albatross","alpaca","antilope","armadillo","ayaye","axolotl",
-      "baviaan","beer","beestje","bever","bizon","blauwe vinvis","bloedzuiger","boa","bok","bonobo","bosmuis","bosuil","bruinvis","buffel","bultrug","buidelduivel","buidelrat","buidelwolf","bunzing",
-      "capibara","cavia","chimpansee","chinchilla","cheetah","civetkat","coati","coyote","creme",
-      "das","degoe","delfin","dolfijn","dromedaris","dugong","dwerghamster","dwerggeit","dwergkonijn","dwergmaki","dwergnijlpaard","dwergotter","dwergpinguin","dwergpotvis","dwergschildpad","dwergvinvis","dwergwalvis",
-      "eekhoorn","egel","eland","elft","emoe","ezel",
-      "fennek","fret","fossa",
-      "gazelle","geit","genetkat","gerbil","gibbon","giraf","giraffe","gnoe","gordeldier","gorilla","goudhamster","goudjakhals","goudkat","goudmol","grijze zeehond","grondhoorn","guinea",
-      "haai","hamster","hert","hinde","hond","hyena",
-      "ijsbeer","impala","indri","inktvis",
-      "jachtluipaard","jaguar","jakhals","jerboa",
-      "kaaiman","kameel","kangoeroe","kapucijnaap","kariboe","kat","kater","keizertamarin","kinkajou","kleine panda","koala","koe","konijn","koolmees","kuifleeuwerik",
-      "lama","landschildpad","leeuw","leeuwin","leguaan","lemur","luiaard","luipaard","lynx",
-      "makreel","maki","mamoet","mammoet","manta","marmot","marter","meerkoet","meerkat","mierenegel","miereneter","mol","moeflon","muskusos","muskusrat",
-      "narwal","neushoorn","nijlpaard","nerts","neusbeer",
-      "ocelot","okapi","olifant","onager","oorwurm","orang-oetan","orangoetan","orka","otter","os",
-      "paard","paka","panda","panter","paradijsvogel","pika","pinguin","pinguïn","piraña","piranha","platypus","poema","poes","pony","poolbeer","poolvos","potvis","prezevski paard","przewalskipaard","pronghorn",
-      "quokka",
-      "raaf","rat","ree","rehbok","rendier","reuzenmiereneter","reuzenotter","reuzenpanda","rode panda","roodborstje","rog","roodhert","rosse vleermuis",
-      "sabelantilope","salamander","schaap","schildpad","schol","schubdier","seawolf","serval","siamang","siberische tijger","springbok","steenbok","stekelvarken","stier","stokstaartje","tapir","tasmaanse duivel","tijger","titi","toendra wolf","tuimelaar",
-      "uil","urial",
-      "varken","veulen","vicuña","vis","visotter","vleermuis","vos","wallaby","walrus","walvis","wasbeer","wasbeerhond","waterbuffel","waterhert","waterrat","waterzwijn","wezel","wilde hond","wildebeest","wolf","wombat","woestijnrat","woestijnvos",
-      "yak",
-      "zebra","zeboe","zeehond","zeekoe","zeeleeuw","zeeotter","zeeschildpad","zwijn",
+      // Zoogdieren & huisdieren
+      "aap","aardvark","aardvarken","aardwolf","addax","agouti","alpaca","alpenmarmot","antilope","armadillo","ayaye","banteng","baviaan","beer","bever","beverrat","big","biggetje","bizon","blauwe vinvis","bok","bonobo","boommarter","boskat","bosmuis","bruinvis","buffel","buidelbeer","buideldas","buidelduivel","buidelhond","buidelkat","buidelmarters","buidelmuis","buidelrat","buidelvos","buidelwolf","bultrug","bunzing","capibara","cavia","cheetah","chimpansee","chinchilla","civetkat","coati","coyote","damhert","das","degoe","delfin","dolfijn","dromedaris","dugong","dwerggeit","dwerghamster","dwergkonijn","dwergmaki","dwergnijlpaard","dwergotter","dwergpaard","dwergpotvis","dwergvinvis","dwergwalvis","eekhoorn","egel","eland","ezel","fennek","fossa","fret","gaur","gazelle","geit","gems","genetkat","gerbil","gibbon","giraf","giraffe","gnoe","gordeldier","gorilla","goudhamster","goudjakhals","goudkat","goudmol","grijze zeehond","grondhoorn","guinea","hamster","hengst","hert","hinde","hond","hondje","hyena","ijsbeer","impala","indri","jachtluipaard","jaguar","jakhals","jerboa","kalf","kalfje","kameel","kangoeroe","kapucijnaap","kariboe","kat","kater","katje","keizertamarin","kinkajou","kitten","kittentje","kleine panda","koala","koe","koetje","konijn","konijntje","lama","lam","lammetje","leeuw","leeuwin","lemur","luiaard","luipaard","lynx","maki","mamoet","mammoet","marmot","marter","meerkat","merrie","mierenegel","miereneter","moeflon","mol","muis","muisje","muskusos","muskusrat","narwal","nerts","neusbeer","neushoorn","nijlpaard","ocelot","okapi","olifant","onager","ooi","orang-oetan","orangoetan","orka","os","otter","paard","paardje","paka","panda","panter","pika","platypus","poema","poes","poesje","pony","poolbeer","poolvos","potvis","pronghorn","przewalskipaard","pup","puppy","puppytje","quokka","ram","rat","ree","rehbok","rendier","reu","reuzenmiereneter","reuzenotter","reuzenpanda","rode panda","roodhert","rosse vleermuis","ruin","sabelantilope","schaap","schaapje","schubdier","serval","siamang","siberische tijger","springbok","steenbok","stekelvarken","stier","stinkdier","stokstaartje","tapir","tasmaanse duivel","teef","tijger","titi","toendra wolf","tuimelaar","urial","vaars","varken","varkentje","veulen","veulentje","vicuna","vicuña","visotter","vleermuis","vos","wallaby","walrus","walvis","wasbeer","wasbeerhond","waterbuffel","waterhert","waterrat","waterzwijn","welp","welpje","wezel","wilde hond","wildebeest","wolf","wombat","woestijnrat","woestijnvos","yak","zebra","zeboe","zeehond","zeekoe","zeeleeuw","zeeotter","zwijn",
+
+      // Honden- & kattenrassen / paardenrassen
+      "appaloosa","arabier","barg","beagle","bengaal","border collie","boxer","britse korthaar","bulldog","chihuahua","dalmatier","dalmatiër","duitse herder","engelse bulldog","fjord","franse bulldog","fries","golden retriever","haflinger","hamel","herdershond","husky","jack russell","labrador","maine coon","maltezer","perzische kat","pink","poedel","ragdoll","rottweiler","shiba","shiba inu","siberische husky","siamees","sint bernard","sint-bernard","sphynx","teckel",
 
       // Vogels
-      "aalsscholver","arend","avocet",
-      "baardmannetje","bakker","bastaardarend","bonte specht","boomklever","boomkruiper","brandgans","bruine kiekendief","buizerd","bijeneter",
-      "casuaris","condor","craanvogel",
-      "dodo","duif","dwergstern",
-      "eend","eendje","ekster","emoe","enz","epauletspreeuw",
-      "fazant","flamingo","fratercula","fregatvogel","fuut",
-      "gaai","gans","gier","goudhaantje","goudplevier","graspieper","grutto",
-      "havik","heggemus","houtduif","houting",
-      "ibis","ijsvogel","jan-van-gent",
-      "kaketoe","kalkoen","kanarie","kauw","keeuw","kievit","kingfisher","kip","kiwi","koekoek","kolibrie","koolmees","kopergans","korhoen","kraai","kraanvogel","kruipertje","kuifeend","kuiken","kwartel",
-      "lammergier","leeuwerik","lepelaar","lijster","lori",
-      "maraboe","meeuw","merel","meerkoet","mees","mus","nachtegaal","nachtzwaluw","nandoe","nijlgans",
-      "ooievaar","oehoe","oeverloper","orpheusspotvogel","ostrich",
-      "papegaai","papegaaiduiker","parkiet","pauw","pelikaan","pinguïn","pimpelmees","pitta","plevier","poelsnip",
-      "raaf","ral","regenwulp","reiger","rietzanger","roek","roodborstje","roodkeelduiker","rotgans","rupsvogel",
-      "scholekster","schorpioen","siberische kraanvogel","sneeuwuil","specht","sperwer","spreeuw","staartmees","steenarend","steltkluut","stormvogel","struisvogel","sultanhoen",
-      "taling","torenvalk","toekan","tortelduif","trappe","troepiaal","tureluur",
-      "uil","uilen","ijsuil","kerkuil","ransuil","steenuil","velduil",
-      "valk","vink","vliegenvanger","vogeltje","vogels","voorjaarsuil",
-      "waterhoen","waterral","wulp",
-      "ijsvogel","ijsvogels",
-      "zilvermeeuw","zilverreiger","zwaluw","zwaan","zwarte ooievaar","zwarte zwaan",
+      "aalsholver","aalsscholver","albatros","albatross","arend","avocet","baardmannetje","bastaardarend","bijeneter","bonte specht","boomklever","boomkruiper","brandgans","bruine kiekendief","buizerd","casuaris","condor","dodo","duif","dwergpinguin","dwergstern","eend","eendje","ekster","emoe","epauletspreeuw","fazant","flamingo","fratercula","fregatvogel","fuut","gaai","gans","gier","goudhaantje","goudplevier","graspieper","grutto","haan","havik","heggemus","hen","houtduif","ibis","ijsuil","ijsvogel","jan-van-gent","kaketoe","kalkoen","kanarie","kauw","kerkuil","kievit","kip","kiwi","koekoek","kolibrie","koolmees","kopergans","korhoen","kraai","kraanvogel","kuifeend","kuiken","kuikentje","kwartel","lammergier","leeuwerik","lepelaar","lijster","lori","maraboe","meerkoet","mees","meeuw","merel","mus","nachtegaal","nachtzwaluw","nandoe","nijlgans","oehoe","oeverloper","ooievaar","orpheusspotvogel","papegaai","papegaaiduiker","paradijsvogel","parkiet","pauw","pelikaan","pimpelmees","pinguin","pinguïn","pitta","plevier","poelsnip","raaf","ral","ransuil","regenwulp","reiger","rietzanger","roek","roodborstje","roodkeelduiker","rotgans","rupsvogel","scholekster","siberische kraanvogel","sneeuwuil","specht","sperwer","spreeuw","staartmees","steenarend","steenuil","steltkluut","stormvogel","struisvogel","sultanhoen","taling","toekan","torenvalk","tortelduif","trappe","troepiaal","tureluur","uil","valk","velduil","vink","vliegenvanger","vogel","vogeltje","voorjaarsuil","waterhoen","waterral","wulp","zilvermeeuw","zilverreiger","zwaan","zwaluw","zwarte ooievaar","zwarte zwaan",
 
-      // Vissen & haaien
-      "aal","ansjovis","baars","barracuda","beekforel","blei","bot","brasem","cichlide","doornhaai","dorsch","elft","forel","goudvis","graskarper","guppy","haai","hamerhaai","haring","heek","heilbot","karper","karpers","kieuwvis","kob","koikarper","koraalduivel","kruipertje","kwabaal",
-      "lantarenvis","longvis","luipaardhaai","makreel","manta","meerval","murene","naaldvis","paling","pijlstaartrog","piraña","piranha","platvis","pos","potvis","puffervis","rifhaai","rog","rooie poon","salm","sardine","schol","snoek","snoekbaars","steenbolk","steur","stekelbaars","tarbot","tijgerhaai","tilapia","tong","tonijn","verpleegsterhaai","vliegende vis","walvishaai","witvis","witte haai","zeebaars","zeebrasem","zeeduivel","zeepaardje","zeewolf","zeelt","zonnevis","zwaardvis",
-
-      // Reptielen & amfibieën
-      "adder","alligator","anaconda","axolotl","boa","brulkikker","chameleon","cobra","gekko","gila monster","groene kikker","hagedis","huisgekko","kaaiman","kameleon","klapperslang","komodovaraan","koningspython","koraalslang","krokodil","leguaan","landschildpad","mamba","moerasschildpad","python","ratelslang","ringslang","salamander","schildpad","schildpadden","slang","varaan","vuursalamander","waterschildpad","zeeschildpad","zwartkoppython",
+      // Vissen, haaien, reptielen, amfibieën & zeeleven
+      "aal","adder","alligator","anaconda","ansjovis","axolotl","baars","barracuda","beekforel","blauweschijfkwal","blei","boa","bot","brasem","brulkikker","chameleon","cichlide","citroenhaai","cobra","doornhaai","doopvontschelp","dorsch","dwergschildpad","elft","forel","gekko","gila monster","goudvis","graskarper","groene kikker","guppy","haai","hagedis","hamerhaai","haring","heek","heilbot","houting","huisgekko","huisjesslak","inktvis","kaaiman","kameleon","karper","kieuwvis","kikker","klapperslang","kob","koikarper","kokkel","komodovaraan","kompaskwal","koningspython","koraal","koraalduivel","koraalslang","krokodil","krulslak","kwabaal","kwal","landschildpad","lantarenvis","leguaan","longvis","luipaardhaai","makreel","mamba","manta","meerval","moerasschildpad","mossel","murene","naaktslak","naaldvis","octopus","oester","paling","pijlstaartrog","piranha","piraña","platvis","poliep","pos","puffervis","python","ratelslang","rifhaai","ringslang","rog","rooie poon","salamander","salm","sardine","schelp","schildpad","schol","slang","snoek","snoekbaars","steenbolk","stekelbaars","steur","tarbot","tijgerhaai","tilapia","tong","tonijn","varaan","verpleegsterhaai","vis","vliegende vis","vuursalamander","walvishaai","waterschildpad","wijngaardslak","witvis","witte haai","zeeanemoon","zeebaars","zeebrasem","zeeduivel","zeeegel","zeekomkommer","zeekwal","zeepaardje","zeeschildpad","zeeslak","zeespons","zeester","zeetong","zeewolf","zeelt","zonnevis","zwaardvis","zwartkoppython",
 
       // Insecten, spinnen & geleedpotigen
-      "bladluis","bloedzuiger","boktor","bromvlieg","bij","cicade","dagpauwoog","duizendpoot","eendagsvlieg","emelt","fruitvlieg","galwesp","goudtor","graspop","grashopper","hommel","hoornaar","horzel","insect","insecten","kakkerlak","kever","kikkervisje","kokerjuffer","krab","kreeft","krekel","larve","libelle","lieveheersbeestje","luis","mijt","miljoenpoot","mier","mot","motje","mug","nachtvlinder","neushoornkever","oorwurm","pissebed","pop","rups","rupsje","schorpioen","schrijver","sint-jansvlinder","slak","spin","sprinkhaan","stekelvarken","tarantula","teek","termijt","tor","vlieg","vlo","vlinder","vuurvliegje","wants","waterjuffer","waterloper","watertor","wesp","zijderups",
-
-      // Weekdieren, kwallen & overig zeeleven
-      "blauweschijfkwal","doopvontschelp","huisjesslak","inktvis","kokkel","kompaskwal","koraal","krulslak","kwal","mossel","naaktslak","octopus","oester","poliep","schelp","slakje","zeekomkommer","zeekwal","zeeslak","zeester","zeespons","zeeegel","zeeanemoon","wijngaardslak",
-
-      // Jonge dieren, geslachtsnamen & rassen
-      "appaloosa","arabier","barg","beagle","bengaal","big","biggetje","border collie","boxer","britse korthaar","bulldog","chihuahua","citroenhaai","dalmatier","dalmatiër","duitse herder","engelse bulldog","fjord","franse bulldog","fries","golden retriever","haan","haflinger","hamel","hen","hengst","herdershond","hondje","husky","jack russell","jong","kalf","kalfje","katje","kitten","kittentje","koetje","konijntje","kuiken","kuikentje","labrador","lam","lammetje","maine coon","maltezer","merrie","muisje","ooi","paardje","perzische kat","pink","poedel","poesje","pup","puppy","puppytje","ragdoll","ram","reu","rottweiler","ruin","schaapje","shiba","shiba inu","siberische husky","siamees","sint bernard","sint-bernard","sphynx","teckel","teef","vaars","varkenje","veulen","veulentje","welp","welpje",
+      "bij","bladluis","bloedzuiger","boktor","bromvlieg","cicade","dagpauwoog","duizendpoot","eendagsvlieg","emelt","fruitvlieg","galwesp","goudtor","grashopper","hommel","hoornaar","horzel","insect","kakkerlak","kever","kikkervisje","kokerjuffer","krab","kreeft","krekel","larve","libelle","lieveheersbeestje","luis","mier","mijt","miljoenpoot","mot","motje","mug","nachtvlinder","neushoornkever","oorwurm","pissebed","pop","rups","rupsje","schorpioen","schrijver","sint-jansvlinder","slak","slakje","spin","sprinkhaan","tarantula","teek","termijt","tor","vlieg","vlo","vlinder","vuurvliegje","wants","waterjuffer","waterloper","watertor","wesp","zijderups",
 
       // Huisregel
       "stefan"
@@ -696,15 +616,9 @@
         if (normalized.endsWith("den")) candidates.push(normalized.slice(0, -3) + "d");
         if (normalized.endsWith("ten")) candidates.push(normalized.slice(0, -3) + "t");
       }
-      if (normalized.endsWith("s") && normalized.length > 2) {
-        candidates.push(normalized.slice(0, -1));
-      }
-      if (normalized.endsWith("tje") && normalized.length > 4) {
-        candidates.push(normalized.slice(0, -3));
-      }
-      if (normalized.endsWith("je") && normalized.length > 3) {
-        candidates.push(normalized.slice(0, -2));
-      }
+      if (normalized.endsWith("s") && normalized.length > 2) candidates.push(normalized.slice(0, -1));
+      if (normalized.endsWith("tje") && normalized.length > 4) candidates.push(normalized.slice(0, -3));
+      if (normalized.endsWith("je") && normalized.length > 3) candidates.push(normalized.slice(0, -2));
 
       return candidates.some(c => !EXCLUDED_WORDS.has(c) && VALID_ANIMALS.has(c));
     }
@@ -712,8 +626,6 @@
     let chain = [];
     let requiredLetter = null;
 
-    const welcomeOverlay = document.getElementById("welcomeOverlay");
-    const startGameBtn = document.getElementById("startGameBtn");
     const counterEl = document.getElementById("counter");
     const resetBtn = document.getElementById("resetBtn");
     const chainScroll = document.getElementById("chainScroll");
@@ -730,8 +642,75 @@
     const toggleHints = document.getElementById("toggleHints");
     const toggleSuggestions = document.getElementById("toggleSuggestions");
 
-    startGameBtn.addEventListener("pointerup", closeWelcome);
-    startGameBtn.addEventListener("click", closeWelcome);
+    // Confetti
+    const canvas = document.getElementById("confettiCanvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    let confettiActive = false;
+    let animationFrameId = null;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    class ConfettiParticle {
+      constructor() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * -canvas.height - 20;
+        this.size = Math.random() * 8 + 6;
+        this.color = ["#7c3aed", "#ec4899", "#3b82f6", "#10b981", "#f59e0b", "#f43f5e", "#06b6d4"][Math.floor(Math.random() * 7)];
+        this.speedY = Math.random() * 3 + 4;
+        this.speedX = Math.random() * 3 - 1.5;
+        this.rotation = Math.random() * 360;
+        this.rotationSpeed = Math.random() * 4 - 2;
+      }
+      update() {
+        this.y += this.speedY;
+        this.x += this.speedX + Math.sin(this.y / 20) * 0.5;
+        this.rotation += this.rotationSpeed;
+      }
+      draw() {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate((this.rotation * Math.PI) / 180);
+        ctx.fillStyle = this.color;
+        ctx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size);
+        ctx.restore();
+      }
+    }
+
+    function triggerConfetti() {
+      confettiActive = true;
+      particles = [];
+      for (let i = 0; i < 150; i++) particles.push(new ConfettiParticle());
+      if (animationFrameId) cancelAnimationFrame(animationFrameId);
+      animateConfetti();
+      setTimeout(() => { confettiActive = false; }, 3500);
+    }
+
+    function animateConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach((p, idx) => {
+        p.update();
+        p.draw();
+        if (p.y > canvas.height) {
+          if (confettiActive) particles[idx] = new ConfettiParticle();
+          else particles.splice(idx, 1);
+        }
+      });
+      if (particles.length > 0) animationFrameId = requestAnimationFrame(animateConfetti);
+      else ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function triggerStefanCelebration() {
+      triggerConfetti();
+      const banner = document.getElementById("stefanBanner");
+      banner.classList.add("show");
+      setTimeout(() => { banner.classList.remove("show"); }, 3500);
+    }
 
     function showFeedback(message, type = "") {
       feedbackEl.textContent = message;
@@ -751,16 +730,13 @@
         suggestionsBox.classList.remove("visible");
         return;
       }
-
       const help = LETTER_HELP[requiredLetter];
-
       if (toggleHints.checked) {
         hintText.textContent = help.hint;
         hintBox.classList.add("visible");
       } else {
         hintBox.classList.remove("visible");
       }
-
       if (toggleSuggestions.checked) {
         suggestionsList.innerHTML = "";
         help.suggestions.forEach(name => {
@@ -783,7 +759,6 @@
     function renderChain() {
       const count = chain.length;
       counterEl.textContent = count === 1 ? "1 dier" : `${count} dieren`;
-
       if (count === 0) {
         chainScroll.innerHTML = '<p class="empty-chain">Nog geen dieren gespeeld.</p>';
         currentWordEl.textContent = "Begin de ketting!";
@@ -793,7 +768,6 @@
         updateHelpers();
         return;
       }
-
       chainScroll.innerHTML = "";
       chain.forEach((word, index) => {
         const chip = document.createElement("span");
@@ -808,19 +782,14 @@
       const lastChar = latest.slice(-1);
       currentWordEl.innerHTML = `${prefix}<span class="last-letter">${lastChar}</span>`;
 
-      const normalizedLast = normalizeText(lastChar);
-      requiredLetter = normalizedLast;
+      requiredLetter = normalizeText(lastChar);
       subStatusEl.innerHTML = `Volgend dier begint met: <strong>${lastChar.toUpperCase()}</strong>`;
       animalInput.placeholder = `Dier met de letter ${lastChar.toUpperCase()}...`;
-
       updateHelpers();
     }
 
     function submitAnimal(rawValue) {
-      const cleanedDisplay = rawValue
-        .trim()
-        .replace(/\s+/g, " ")
-        .replace(/^(de|het|een)\s+/i, "");
+      const cleanedDisplay = rawValue.trim().replace(/\s+/g, " ").replace(/^(de|het|een)\s+/i, "");
       const normalized = normalizeText(cleanedDisplay);
 
       if (!normalized) {
@@ -828,19 +797,16 @@
         triggerShake();
         return;
       }
-
       if (requiredLetter && !normalized.startsWith(requiredLetter)) {
         showFeedback(`Dat dier moet beginnen met de letter "${requiredLetter.toUpperCase()}"!`, "error");
         triggerShake();
         return;
       }
-
       if (!isAcceptedAnimal(normalized)) {
         showFeedback("Geen bekend dier! Typ een bestaand dier in het Nederlands.", "error");
         triggerShake();
         return;
       }
-
       if (chain.some(w => normalizeText(w) === normalized)) {
         showFeedback(`"${cleanedDisplay}" is al genoemd! Kies een ander dier.`, "error");
         triggerShake();
@@ -848,6 +814,8 @@
       }
 
       const formatted = cleanedDisplay.charAt(0).toUpperCase() + cleanedDisplay.slice(1).toLowerCase();
+      if (normalized === "stefan") triggerStefanCelebration();
+
       chain.push(formatted);
       animalInput.value = "";
       showFeedback(`Goed zo! ${formatted} toegevoegd.`, "success");
@@ -872,11 +840,9 @@
     toggleSuggestions.addEventListener("change", updateHelpers);
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let recognition = null;
-    let isListening = false;
-
     if (SpeechRecognition) {
-      recognition = new SpeechRecognition();
+      const recognition = new SpeechRecognition();
+      let isListening = false;
       recognition.lang = "nl-NL";
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
@@ -886,43 +852,21 @@
         micBtn.classList.add("listening");
         showFeedback("Luisteren... spreek een dier in!");
       });
-
       recognition.addEventListener("result", (event) => {
-        let transcript = event.results[0][0].transcript || "";
-        transcript = transcript
-          .replace(/[.,!?;:"'()]+/g, "")
-          .trim()
-          .replace(/^(de|het|een)\s+/i, "");
-
+        let transcript = (event.results[0][0].transcript || "").replace(/[.,!?;:"'()]+/g, "").trim().replace(/^(de|het|een)\s+/i, "");
         animalInput.value = transcript;
         submitAnimal(transcript);
       });
-
-      recognition.addEventListener("error", (event) => {
-        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-          showFeedback("Microfoon is geblokkeerd. Sta toegang toe in je browser.", "error");
-        } else if (event.error === "no-speech") {
-          showFeedback("Ik hoorde niets. Tik opnieuw en spreek duidelijk een dier in.", "error");
-        } else {
-          showFeedback("Spraakherkenning lukte even niet. Probeer opnieuw of typ het dier.", "error");
-        }
+      recognition.addEventListener("error", () => {
+        showFeedback("Spraakherkenning lukte even niet. Probeer opnieuw of typ het dier.", "error");
       });
-
       recognition.addEventListener("end", () => {
         isListening = false;
         micBtn.classList.remove("listening");
       });
-
       micBtn.addEventListener("click", () => {
-        if (isListening) {
-          recognition.stop();
-        } else {
-          try {
-            recognition.start();
-          } catch (_) {
-            recognition.stop();
-          }
-        }
+        if (isListening) recognition.stop();
+        else { try { recognition.start(); } catch (_) { recognition.stop(); } }
       });
     } else {
       micBtn.addEventListener("click", () => {

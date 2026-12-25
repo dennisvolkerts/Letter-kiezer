@@ -203,6 +203,11 @@
         .category-badge.no { background: rgba(244, 63, 94, 0.2); color: #fda4af; border-color: rgba(251, 113, 133, 0.5); }
         .category-badge.mom { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border-color: rgba(251, 191, 36, 0.5); }
         .category-badge.self { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.5); }
+        .category-badge.repeat {
+            background: rgba(168, 85, 247, 0.22);
+            color: #e9d5ff;
+            border-color: rgba(192, 132, 252, 0.55);
+        }
 
         .question-echo {
             font-size: 0.9rem;
@@ -210,6 +215,25 @@
             font-style: italic;
             text-align: center;
             max-width: 92%;
+        }
+
+        .repeat-link-note {
+            font-size: 0.8rem;
+            color: #d8b4fe;
+            text-align: center;
+            max-width: 94%;
+        }
+
+        .repeat-link-btn {
+            appearance: none;
+            background: none;
+            border: none;
+            color: #67e8f9;
+            font-weight: 700;
+            text-decoration: underline;
+            cursor: pointer;
+            font-size: inherit;
+            padding: 0 2px;
         }
 
         /* Invoerpaneel */
@@ -409,6 +433,43 @@
             display: flex;
             flex-direction: column;
             gap: 4px;
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .history-item.highlighted {
+            border-color: #67e8f9;
+            box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.35);
+        }
+
+        .history-meta-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .history-q {
+            font-size: 0.84rem;
+            color: var(--text-muted);
+        }
+
+        .history-a {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #f8fafc;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .history-badges {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
         }
 
         .history-q {
@@ -461,8 +522,10 @@
 
             <div class="answer-meta">
                 <span id="category-badge" class="category-badge">Klaar</span>
+                <span id="repeat-badge" class="category-badge repeat" style="display: none;">Herhaald</span>
             </div>
             <p id="question-echo" class="question-echo">Typ of spreek een vraag in om te beginnen.</p>
+            <p id="repeat-note" class="repeat-link-note" style="display: none;"></p>
         </section>
 
         <!-- Invoerpaneel -->
@@ -498,8 +561,8 @@
         <!-- Geschiedenis -->
         <section class="history-panel" aria-label="Recente vragen en antwoorden">
             <div class="history-header">
-                <h2>Recente vragen</h2>
-                <button type="button" id="btn-clear-history" class="btn btn-clear">Geschiedenis wissen</button>
+                <h2>Recente vragen &amp; geheugen</h2>
+                <button type="button" id="btn-clear-history" class="btn btn-clear">Reset geheugen</button>
             </div>
             <ul id="history-list" class="history-list">
                 <li class="history-empty">Nog geen vragen gesteld.</li>
@@ -572,6 +635,8 @@
             const orbEl = document.getElementById("orb");
             const orbTextEl = document.getElementById("orb-text");
             const categoryBadgeEl = document.getElementById("category-badge");
+            const repeatBadgeEl = document.getElementById("repeat-badge");
+            const repeatNoteEl = document.getElementById("repeat-note");
             const questionEchoEl = document.getElementById("question-echo");
             const statusDotEl = document.getElementById("status-dot");
             const statusTextEl = document.getElementById("status-text");
@@ -583,6 +648,184 @@
             let isListening = false;
             let recognition = null;
             let history = [];
+            let memoryEntries = []; // Geheugen van unieke vraag-intenties
+
+            // Nederlandse stopwoorden en vulwoorden
+            const STOPWORDS = new Set([
+                "de", "het", "een", "eens", "even", "nou", "toch", "maar", "hoor", "wel", "niet",
+                "ik", "jij", "je", "we", "ze", "wij", "zij", "mij", "me", "jou", "ons", "hun",
+                "kan", "mag", "zal", "zou", "moet", "wil", "gaan", "doen", "is", "zijn", "was",
+                "waren", "heb", "heeft", "had", "hebben", "vandaag", "morgen", "nu", "alsjeblieft",
+                "aub", "dan", "nog", "ook", "al", "eens", "ff", "effe", "of", "en", "dat", "dit"
+            ]);
+
+            // Lichte Nederlandse stam- en synoniem-normalisatie
+            const SYNONYM_MAP = {
+                kopen: "krijgen",
+                krijgen: "krijgen",
+                halen: "krijgen",
+                pakken: "krijgen",
+                eten: "eten",
+                drinken: "eten",
+                gaan: "gaan",
+                komen: "gaan",
+                bezoeken: "gaan",
+                mooi: "leuk",
+                tof: "leuk",
+                fijn: "leuk",
+                leuk: "leuk",
+                regenen: "regen",
+                regen: "regen",
+                winnen: "lukken",
+                lukken: "lukken",
+                slagen: "lukken",
+                feestje: "feest",
+                feesten: "feest",
+                spelen: "spelen",
+                gamen: "spelen",
+                slapen: "slapen",
+                opblijven: "slapen",
+                vakantie: "reis",
+                reizen: "reis",
+                geld: "budget",
+                kosten: "budget",
+                wat: "vraag",
+                wie: "vraag",
+                waar: "vraag",
+                wanneer: "vraag",
+                waarom: "vraag",
+                hoe: "vraag",
+                mag: "vraag",
+                kan: "vraag",
+                zal: "vraag",
+                is: "vraag",
+                heb: "vraag"
+            };
+
+            function foldAccents(text) {
+                if (typeof text.normalize === "function") {
+                    return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+                }
+                return text;
+            }
+
+            function stemDutchToken(token) {
+                let t = token;
+                if (SYNONYM_MAP[t]) return SYNONYM_MAP[t];
+                if (t.length > 5 && t.endsWith("heden")) t = t.slice(0, -5) + "heid";
+                else if (t.length > 4 && t.endsWith("en")) t = t.slice(0, -2);
+                else if (t.length > 4 && t.endsWith("te")) t = t.slice(0, -2);
+                else if (t.length > 3 && t.endsWith("s")) t = t.slice(0, -1);
+                return SYNONYM_MAP[t] || t;
+            }
+
+            function analyzeQuestion(rawQuestion) {
+                const folded = foldAccents(rawQuestion.toLowerCase());
+                const cleaned = folded
+                    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+                    .replace(/\s+/g, " ")
+                    .trim();
+
+                const rawTokens = cleaned ? cleaned.split(" ") : [];
+                const hasNegation = rawTokens.some(function (t) {
+                    return t === "niet" || t === "nooit" || t === "geen" || t === "niets";
+                });
+
+                const tokens = rawTokens
+                    .filter(function (t) { return t.length > 0 && !STOPWORDS.has(t); })
+                    .map(stemDutchToken);
+
+                const normalizedText = tokens.length > 0 ? tokens.join(" ") : cleaned;
+                const bigrams = new Set();
+                const compact = normalizedText.replace(/\s+/g, "");
+                for (let i = 0; i < compact.length - 1; i++) {
+                    bigrams.add(compact.slice(i, i + 2));
+                }
+
+                return {
+                    raw: rawQuestion,
+                    cleaned: cleaned,
+                    normalizedText: normalizedText,
+                    tokens: new Set(tokens),
+                    bigrams: bigrams,
+                    hasNegation: hasNegation
+                };
+            }
+
+            function computeSimilarity(a, b) {
+                if (!a.normalizedText || !b.normalizedText) return 0;
+                if (a.normalizedText === b.normalizedText) return 1;
+
+                // Jaccard op tokens
+                let intersection = 0;
+                a.tokens.forEach(function (tok) {
+                    if (b.tokens.has(tok)) intersection++;
+                });
+                const union = a.tokens.size + b.tokens.size - intersection;
+                const jaccard = union > 0 ? intersection / union : 0;
+
+                // Character bigram Dice-coëfficiënt
+                let bigramOverlap = 0;
+                a.bigrams.forEach(function (bg) {
+                    if (b.bigrams.has(bg)) bigramOverlap++;
+                });
+                const dice = (a.bigrams.size + b.bigrams.size) > 0
+                    ? (2 * bigramOverlap) / (a.bigrams.size + b.bigrams.size)
+                    : 0;
+
+                // Lichte bonus als alleen wel/niet verschilt bij sterke overlap
+                let score = jaccard * 0.6 + dice * 0.4;
+                if (a.hasNegation !== b.hasNegation && score >= 0.45) {
+                    score = Math.min(1, score + 0.14);
+                }
+                return score;
+            }
+
+            function findMemoryMatch(analysis) {
+                let bestEntry = null;
+                let bestScore = 0;
+
+                for (let i = 0; i < memoryEntries.length; i++) {
+                    const entry = memoryEntries[i];
+                    const score = computeSimilarity(analysis, entry.analysis);
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestEntry = entry;
+                    }
+                }
+
+                if (bestEntry && bestScore >= 0.56) {
+                    return { entry: bestEntry, score: bestScore };
+                }
+                return null;
+            }
+
+            function buildRepeatResponse(entry, askCount) {
+                const baseAnswer = entry.baseAnswer;
+                const catId = entry.categoryId;
+
+                if (askCount === 2) {
+                    if (catId === "yes") {
+                        return "Dat heb je al gevraagd! Het antwoord blijft: ja.";
+                    }
+                    if (catId === "no") {
+                        return "Dat heb je al gevraagd! Het antwoord blijft: nee.";
+                    }
+                    return "Dat heb je al gevraagd! Het antwoord blijft: " + baseAnswer;
+                }
+
+                if (askCount === 3) {
+                    if (catId === "no") {
+                        return "Nee, nee en nog eens nee! Dat heb je al gevraagd.";
+                    }
+                    if (catId === "yes") {
+                        return "Ja, ja en nog eens ja! Je blijft het vragen.";
+                    }
+                    return "Nogmaals: " + baseAnswer + " Dat heb je nu al drie keer gevraagd.";
+                }
+
+                return "Ik blijf erbij: " + baseAnswer + " Je hoeft het niet nog een keer te vragen.";
+            }
 
             function setStatus(text, state) {
                 statusTextEl.textContent = text;
@@ -641,10 +884,23 @@
                 history.forEach(function (entry) {
                     const li = document.createElement("li");
                     li.className = "history-item";
+                    li.id = "history-" + entry.id;
+
+                    const metaTop = document.createElement("div");
+                    metaTop.className = "history-meta-top";
 
                     const qDiv = document.createElement("div");
                     qDiv.className = "history-q";
                     qDiv.textContent = "“" + entry.question + "”";
+
+                    metaTop.appendChild(qDiv);
+
+                    if (entry.isRepeat) {
+                        const repBadge = document.createElement("span");
+                        repBadge.className = "category-badge repeat";
+                        repBadge.textContent = "Herhaald (" + entry.askCount + "×)";
+                        metaTop.appendChild(repBadge);
+                    }
 
                     const aDiv = document.createElement("div");
                     aDiv.className = "history-a";
@@ -652,14 +908,45 @@
                     const aText = document.createElement("span");
                     aText.textContent = entry.answer;
 
+                    const badges = document.createElement("span");
+                    badges.className = "history-badges";
+
                     const badge = document.createElement("span");
                     badge.className = "category-badge " + entry.categoryId;
                     badge.textContent = entry.categoryLabel;
+                    badges.appendChild(badge);
 
                     aDiv.appendChild(aText);
-                    aDiv.appendChild(badge);
-                    li.appendChild(qDiv);
+                    aDiv.appendChild(badges);
+
+                    li.appendChild(metaTop);
                     li.appendChild(aDiv);
+
+                    if (entry.isRepeat && entry.originalHistoryId) {
+                        const note = document.createElement("div");
+                        note.className = "repeat-link-note";
+                        note.style.textAlign = "left";
+                        note.appendChild(document.createTextNode("Zelfde vraag als: "));
+
+                        const linkBtn = document.createElement("button");
+                        linkBtn.type = "button";
+                        linkBtn.className = "repeat-link-btn";
+                        linkBtn.textContent = "“" + entry.originalQuestion + "”";
+                        linkBtn.addEventListener("click", function () {
+                            const target = document.getElementById("history-" + entry.originalHistoryId);
+                            if (target) {
+                                target.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                                target.classList.add("highlighted");
+                                setTimeout(function () {
+                                    target.classList.remove("highlighted");
+                                }, 1500);
+                            }
+                        });
+
+                        note.appendChild(linkBtn);
+                        li.appendChild(note);
+                    }
+
                     historyListEl.appendChild(li);
                 });
             }
@@ -678,6 +965,8 @@
                 btnMic.disabled = true;
 
                 questionEchoEl.textContent = "“" + question + "”";
+                repeatBadgeEl.style.display = "none";
+                repeatNoteEl.style.display = "none";
                 orbEl.className = "orb thinking";
                 orbTextEl.textContent = "...";
                 categoryBadgeEl.className = "category-badge";
@@ -686,28 +975,101 @@
 
                 const delay = 650 + Math.floor(Math.random() * 450);
                 setTimeout(function () {
-                    const answer = pickWeightedAnswer();
+                    const analysis = analyzeQuestion(question);
+                    const match = findMemoryMatch(analysis);
 
-                    orbEl.className = "orb reveal-" + answer.id;
+                    let answerText;
+                    let categoryId;
+                    let categoryLabel;
+                    let isRepeat = false;
+                    let askCount = 1;
+                    let originalHistoryId = null;
+                    let originalQuestion = null;
+
+                    if (match) {
+                        const mem = match.entry;
+                        mem.askCount += 1;
+                        askCount = mem.askCount;
+                        isRepeat = true;
+                        categoryId = mem.categoryId;
+                        categoryLabel = mem.categoryLabel;
+                        answerText = buildRepeatResponse(mem, askCount);
+                        originalHistoryId = mem.firstHistoryId;
+                        originalQuestion = mem.firstQuestion;
+                    } else {
+                        const picked = pickWeightedAnswer();
+                        categoryId = picked.id;
+                        categoryLabel = picked.label;
+                        answerText = picked.text;
+                    }
+
+                    const historyId = "h_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+
+                    if (!match) {
+                        memoryEntries.push({
+                            analysis: analysis,
+                            baseAnswer: answerText,
+                            categoryId: categoryId,
+                            categoryLabel: categoryLabel,
+                            askCount: 1,
+                            firstHistoryId: historyId,
+                            firstQuestion: question
+                        });
+                    }
+
+                    orbEl.className = "orb reveal-" + categoryId;
                     orbTextEl.classList.remove("pop");
                     void orbTextEl.offsetWidth;
-                    orbTextEl.textContent = answer.text;
+                    orbTextEl.textContent = answerText;
                     orbTextEl.classList.add("pop");
 
-                    categoryBadgeEl.className = "category-badge " + answer.id;
-                    categoryBadgeEl.textContent = answer.label;
+                    categoryBadgeEl.className = "category-badge " + categoryId;
+                    categoryBadgeEl.textContent = categoryLabel;
+
+                    if (isRepeat) {
+                        repeatBadgeEl.style.display = "inline-flex";
+                        repeatBadgeEl.textContent = "Herhaald (" + askCount + "×)";
+                        repeatNoteEl.style.display = "block";
+                        repeatNoteEl.innerHTML = "";
+                        repeatNoteEl.appendChild(document.createTextNode("Eerder gevraagd als: "));
+                        const linkBtn = document.createElement("button");
+                        linkBtn.type = "button";
+                        linkBtn.className = "repeat-link-btn";
+                        linkBtn.textContent = "“" + originalQuestion + "”";
+                        linkBtn.addEventListener("click", function () {
+                            const target = document.getElementById("history-" + originalHistoryId);
+                            if (target) {
+                                target.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                                target.classList.add("highlighted");
+                                setTimeout(function () {
+                                    target.classList.remove("highlighted");
+                                }, 1500);
+                            }
+                        });
+                        repeatNoteEl.appendChild(linkBtn);
+                    }
 
                     history.unshift({
+                        id: historyId,
                         question: question,
-                        answer: answer.text,
-                        categoryId: answer.id,
-                        categoryLabel: answer.label
+                        answer: answerText,
+                        categoryId: categoryId,
+                        categoryLabel: categoryLabel,
+                        isRepeat: isRepeat,
+                        askCount: askCount,
+                        originalHistoryId: originalHistoryId,
+                        originalQuestion: originalQuestion
                     });
-                    if (history.length > 15) history.pop();
+                    if (history.length > 30) history.pop();
                     renderHistory();
 
-                    speakAnswer(answer.text);
-                    setStatus("Antwoord gegeven! Stel gerust nog een vraag.", "normal");
+                    speakAnswer(answerText);
+                    setStatus(
+                        isRepeat
+                            ? "Herhaalde vraag herkend (" + Math.round(match.score * 100) + "% match)!"
+                            : "Antwoord gegeven! Stel gerust nog een vraag.",
+                        "normal"
+                    );
 
                     isThinking = false;
                     btnAsk.disabled = false;
@@ -799,8 +1161,11 @@
 
             btnClearHistory.addEventListener("click", function () {
                 history = [];
+                memoryEntries = [];
+                repeatBadgeEl.style.display = "none";
+                repeatNoteEl.style.display = "none";
                 renderHistory();
-                setStatus("Geschiedenis gewist.", "normal");
+                setStatus("Geheugen en geschiedenis gewist.", "normal");
             });
 
             if ("speechSynthesis" in window && typeof window.speechSynthesis.getVoices === "function") {

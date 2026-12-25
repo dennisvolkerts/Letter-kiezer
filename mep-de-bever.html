@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mep de Bever!</title>
+    <style>
+        /* Basisreset & Moderne Donkere Slate Stijl */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg-body: #0f172a;
+            --bg-card: #1e293b;
+            --border-subtle: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-green: #22c55e;
+            --accent-emerald: #10b981;
+            --accent-amber: #f59e0b;
+            --accent-red: #ef4444;
+            --accent-blue: #3b82f6;
+            --grass-top: #166534;
+            --grass-mid: #14532d;
+            --grass-dark: #052e16;
+            --radius-xl: 24px;
+            --radius-lg: 16px;
+            --radius-md: 12px;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: radial-gradient(circle at top, #1e293b 0%, #0f172a 65%, #090d16 100%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 560px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: clamp(1.9rem, 5vw, 2.6rem);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            background: linear-gradient(90deg, #4ade80, #facc15, #fb923c);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-top: 4px;
+        }
+
+        /* Bovenbalk met Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .stat-card {
+            background: rgba(30, 41, 59, 0.92);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 10px 8px;
+            text-align: center;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+        }
+
+        .stat-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+        }
+
+        .stat-value {
+            font-size: clamp(1.35rem, 4vw, 1.75rem);
+            font-weight: 800;
+            margin-top: 2px;
+            color: #ffffff;
+        }
+
+        .stat-value.score { color: #4ade80; }
+        .stat-value.highscore { color: #fbbf24; }
+        .stat-value.misses { color: #f87171; }
+
+        /* Levens / Missers Balk & Levelindicator */
+        .status-bar {
+            background: rgba(30, 41, 59, 0.85);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 10px 14px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
+        }
+
+        .hearts-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #e2e8f0;
+        }
+
+        .hearts {
+            display: inline-flex;
+            gap: 4px;
+            font-size: 1.05rem;
+            line-height: 1;
+        }
+
+        .heart {
+            transition: transform 0.2s ease, opacity 0.2s ease;
+        }
+
+        .heart.lost {
+            opacity: 0.22;
+            filter: grayscale(1);
+            transform: scale(0.85);
+        }
+
+        .level-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #0f172a;
+            border: 1px solid rgba(59, 130, 246, 0.45);
+            color: #60a5fa;
+            font-size: 0.8rem;
+            font-weight: 800;
+            padding: 4px 12px;
+            border-radius: 999px;
+        }
+
+        /* Knoppenbalk */
+        .controls-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .btn {
+            appearance: none;
+            border: none;
+            border-radius: var(--radius-md);
+            font-weight: 700;
+            font-size: 0.9rem;
+            padding: 10px 16px;
+            cursor: pointer;
+            transition: transform 0.1s ease, filter 0.15s ease, background-color 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            touch-action: manipulation;
+        }
+
+        .btn:active {
+            transform: translateY(2px);
+        }
+
+        .btn-primary {
+            flex: 1;
+            background: linear-gradient(180deg, #22c55e, #15803d);
+            color: #ffffff;
+            border: 1px solid rgba(134, 239, 172, 0.45);
+            box-shadow: 0 6px 16px rgba(22, 163, 74, 0.35);
+        }
+
+        .btn-primary:hover {
+            filter: brightness(1.07);
+        }
+
+        .btn-secondary {
+            background: var(--bg-card);
+            color: #e2e8f0;
+            border: 1px solid var(--border-subtle);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+        }
+
+        .btn-secondary:hover {
+            background: #334155;
+        }
+
+        /* Het Grasachtige Speelbord (3x3) */
+        .board-frame {
+            background: linear-gradient(160deg, var(--grass-top) 0%, var(--grass-mid) 55%, var(--grass-dark) 100%);
+            border: 4px solid #15803d;
+            border-radius: 28px;
+            padding: 16px;
+            box-shadow:
+                0 22px 34px rgba(0, 0, 0, 0.5),
+                inset 0 4px 12px rgba(255, 255, 255, 0.12),
+                inset 0 -8px 18px rgba(0, 0, 0, 0.35);
+            position: relative;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: clamp(10px, 2.8vw, 18px);
+        }
+
+        /* Individueel hol */
+        .hole {
+            position: relative;
+            aspect-ratio: 1 / 0.92;
+            border-radius: 20px;
+            background: radial-gradient(circle at 50% 72%, rgba(0, 0, 0, 0.25), transparent 70%);
+            overflow: hidden;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        /* Donker aardegat onderin het hol */
+        .hole-pit {
+            position: absolute;
+            bottom: 8%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 86%;
+            height: 36%;
+            background: radial-gradient(ellipse at center, #090605 0%, #1c120d 58%, #3a261a 100%);
+            border-radius: 50%;
+            box-shadow:
+                inset 0 8px 14px rgba(0, 0, 0, 0.9),
+                0 3px 0 rgba(113, 63, 18, 0.55);
+            z-index: 1;
+        }
+
+        /* Grasrand / aarderand aan de voorkant zodat de bever ECHT uit het gat komt */
+        .hole-front-lip {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 94%;
+            height: 22%;
+            background: linear-gradient(180deg, #5c3a21 0%, #3d2514 45%, #14532d 100%);
+            border-radius: 50% 50% 42% 42% / 60% 60% 40% 40%;
+            z-index: 4;
+            pointer-events: none;
+            box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.45);
+        }
+
+        /* De Bever Container */
+        .beaver-wrap {
+            position: absolute;
+            bottom: 14%;
+            left: 50%;
+            width: 74%;
+            height: 76%;
+            transform: translate(-50%, 105%);
+            transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+            z-index: 3;
+            pointer-events: auto;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .hole.active .beaver-wrap {
+            transform: translate(-50%, 0%);
+        }
+
+        .hole.whacked .beaver-wrap {
+            transform: translate(-50%, 18%) scale(1.12, 0.72);
+            transition: transform 0.08s ease-out;
+        }
+
+        .beaver-svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+            filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.45));
+            pointer-events: none;
+        }
+
+        /* Feedback effecten bij raken of missen */
+        .pop-text {
+            position: absolute;
+            top: 8%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-weight: 900;
+            font-size: 1.1rem;
+            z-index: 10;
+            pointer-events: none;
+            animation: floatUp 0.55s ease-out forwards;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+        }
+
+        .pop-hit { color: #fde047; }
+        .pop-miss { color: #f87171; }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translate(-50%, 0) scale(0.85); }
+            100% { opacity: 0; transform: translate(-50%, -26px) scale(1.2); }
+        }
+
+        /* Overlay voor Start / Game Over */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(9, 13, 22, 0.78);
+            backdrop-filter: blur(5px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 50;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+        }
+
+        .modal-box {
+            background: #1e293b;
+            border: 2px solid #ef4444;
+            border-radius: 24px;
+            padding: 28px 22px;
+            width: 100%;
+            max-width: 360px;
+            text-align: center;
+            box-shadow: 0 0 40px rgba(239, 68, 68, 0.25);
+        }
+
+        .modal-emoji {
+            font-size: 3.1rem;
+            margin-bottom: 8px;
+        }
+
+        .modal-box h2 {
+            font-size: 1.7rem;
+            font-weight: 800;
+            color: #ffffff;
+        }
+
+        .modal-box p {
+            color: #cbd5e1;
+            font-size: 0.94rem;
+            margin-top: 8px;
+        }
+
+        .modal-scores {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 18px 0 22px;
+        }
+
+        .modal-score-item {
+            background: #0f172a;
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 10px;
+        }
+
+        .modal-score-item span {
+            display: block;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .modal-score-item strong {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: #4ade80;
+        }
+
+        .modal-score-item strong.gold {
+            color: #fbbf24;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <h1>Mep de Bever!</h1>
+            <p>Klik of tik zo snel mogelijk op de bever voordat hij weer verdwijnt.</p>
+        </header>
+
+        <!-- Bovenbalk: Score, Gemist, Highscore -->
+        <section class="stats-grid" aria-label="Statistieken">
+            <div class="stat-card">
+                <div class="stat-label">Score</div>
+                <div id="score-val" class="stat-value score">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Gemist</div>
+                <div id="misses-val" class="stat-value misses">0 / 5</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Highscore</div>
+                <div id="highscore-val" class="stat-value highscore">0</div>
+            </div>
+        </section>
+
+        <!-- Kansen (Hartjes) & Levelindicator -->
+        <section class="status-bar">
+            <div class="hearts-row">
+                <span>Kansen:</span>
+                <div id="hearts-container" class="hearts" aria-label="Resterende kansen">
+                    <span class="heart">❤️</span>
+                    <span class="heart">❤️</span>
+                    <span class="heart">❤️</span>
+                    <span class="heart">❤️</span>
+                    <span class="heart">❤️</span>
+                </div>
+            </div>
+            <div class="level-pill">
+                <span>⚡</span>
+                <span id="level-val">Level 1</span>
+            </div>
+        </section>
+
+        <!-- Knoppen -->
+        <section class="controls-bar">
+            <button type="button" id="btn-start" class="btn btn-primary">
+                ▶ Start Spel
+            </button>
+            <button type="button" id="btn-sound" class="btn btn-secondary" aria-label="Geluid aan of uit">
+                🔊 Geluid: Aan
+            </button>
+        </section>
+
+        <!-- 3x3 Grasachtig Speelveld -->
+        <main class="board-frame">
+            <div id="grid" class="grid">
+                <!-- 9 holen worden dynamisch opgebouwd via JavaScript -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Game Over Eindscherm -->
+    <div id="gameover-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+        <div class="modal-box">
+            <div class="modal-emoji">🦫💨</div>
+            <h2 id="gameover-title">Game Over!</h2>
+            <p>Je hebt 5 bevers laten ontsnappen.</p>
+            <div class="modal-scores">
+                <div class="modal-score-item">
+                    <span>Jouw Score</span>
+                    <strong id="final-score">0</strong>
+                </div>
+                <div class="modal-score-item">
+                    <span>Highscore</span>
+                    <strong id="final-highscore" class="gold">0</strong>
+                </div>
+            </div>
+            <button type="button" id="btn-play-again" class="btn btn-primary" style="width: 100%;">
+                ↻ Opnieuw spelen
+            </button>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            // Configuratie
+            const TOTAL_HOLES = 9;
+            const MAX_MISSES = 5;
+            const STORAGE_KEY = "mep_de_bever_highscore_v1";
+
+            // Spelstatus
+            let score = 0;
+            let misses = 0;
+            let level = 1;
+            let highscore = 0;
+            let isPlaying = false;
+            let soundEnabled = true;
+
+            let activeHoleIndex = -1;
+            let lastHoleIndex = -1;
+            let beaverHit = false;
+
+            let spawnTimer = null;
+            let hideTimer = null;
+            let audioCtx = null;
+
+            // DOM-elementen
+            const gridEl = document.getElementById("grid");
+            const scoreValEl = document.getElementById("score-val");
+            const missesValEl = document.getElementById("misses-val");
+            const highscoreValEl = document.getElementById("highscore-val");
+            const heartsContainerEl = document.getElementById("hearts-container");
+            const levelValEl = document.getElementById("level-val");
+            const btnStart = document.getElementById("btn-start");
+            const btnSound = document.getElementById("btn-sound");
+            const gameoverModalEl = document.getElementById("gameover-modal");
+            const finalScoreEl = document.getElementById("final-score");
+            const finalHighscoreEl = document.getElementById("final-highscore");
+            const btnPlayAgain = document.getElementById("btn-play-again");
+
+            const holes = [];
+
+            /**
+             * Schattige inline SVG van een bever met oortjes, snuit, snorharen en knaagtanden.
+             */
+            function createBeaverSVG() {
+                return `
+                <svg class="beaver-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Oortjes -->
+                    <circle cx="28" cy="30" r="13" fill="#6b3f22" stroke="#3e210e" stroke-width="3"/>
+                    <circle cx="28" cy="30" r="7" fill="#c08457"/>
+                    <circle cx="92" cy="30" r="13" fill="#6b3f22" stroke="#3e210e" stroke-width="3"/>
+                    <circle cx="92" cy="30" r="7" fill="#c08457"/>
+
+                    <!-- Lijfje / Hoofd -->
+                    <ellipse cx="60" cy="72" rx="44" ry="48" fill="#854d27" stroke="#3e210e" stroke-width="3.5"/>
+                    <!-- Lichtere buikvlek -->
+                    <ellipse cx="60" cy="94" rx="26" ry="22" fill="#a97142"/>
+
+                    <!-- Ogen -->
+                    <circle cx="43" cy="52" r="7.5" fill="#1e1b18"/>
+                    <circle cx="45.5" cy="49.5" r="2.6" fill="#ffffff"/>
+                    <circle cx="77" cy="52" r="7.5" fill="#1e1b18"/>
+                    <circle cx="79.5" cy="49.5" r="2.6" fill="#ffffff"/>
+
+                    <!-- Wangen -->
+                    <circle cx="32" cy="67" r="6" fill="#ef4444" opacity="0.28"/>
+                    <circle cx="88" cy="67" r="6" fill="#ef4444" opacity="0.28"/>
+
+                    <!-- Knaagtanden -->
+                    <rect x="49" y="75" width="10" height="15" rx="3" fill="#fefce8" stroke="#ca8a04" stroke-width="1.5"/>
+                    <rect x="61" y="75" width="10" height="15" rx="3" fill="#fefce8" stroke="#ca8a04" stroke-width="1.5"/>
+
+                    <!-- Snuit / Lippen -->
+                    <ellipse cx="50" cy="72" rx="11" ry="8" fill="#c08457" stroke="#3e210e" stroke-width="2"/>
+                    <ellipse cx="70" cy="72" rx="11" ry="8" fill="#c08457" stroke="#3e210e" stroke-width="2"/>
+
+                    <!-- Neus -->
+                    <ellipse cx="60" cy="64" rx="9" ry="6.5" fill="#231815"/>
+                    <ellipse cx="57.5" cy="62" rx="3" ry="1.5" fill="#78716c"/>
+
+                    <!-- Snorharen -->
+                    <line x1="20" y1="68" x2="38" y2="71" stroke="#3e210e" stroke-width="2" stroke-linecap="round"/>
+                    <line x1="18" y1="75" x2="37" y2="75" stroke="#3e210e" stroke-width="2" stroke-linecap="round"/>
+                    <line x1="100" y1="68" x2="82" y2="71" stroke="#3e210e" stroke-width="2" stroke-linecap="round"/>
+                    <line x1="102" y1="75" x2="83" y2="75" stroke="#3e210e" stroke-width="2" stroke-linecap="round"/>
+                </svg>`;
+            }
+
+            /**
+             * Eenvoudige Web Audio API geluidseffecten (geen externe geluidsbestanden nodig).
+             */
+            function ensureAudio() {
+                if (!soundEnabled) return null;
+                try {
+                    if (!audioCtx) {
+                        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                        if (AudioContextClass) audioCtx = new AudioContextClass();
+                    }
+                    if (audioCtx && audioCtx.state === "suspended") {
+                        audioCtx.resume();
+                    }
+                } catch (e) {
+                    return null;
+                }
+                return audioCtx;
+            }
+
+            function playHitSound() {
+                const ctx = ensureAudio();
+                if (!ctx) return;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = "triangle";
+                osc.frequency.setValueAtTime(320, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(760, ctx.currentTime + 0.09);
+                gain.gain.setValueAtTime(0.22, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.14);
+            }
+
+            function playMissSound() {
+                const ctx = ensureAudio();
+                if (!ctx) return;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = "sawtooth";
+                osc.frequency.setValueAtTime(220, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(110, ctx.currentTime + 0.18);
+                gain.gain.setValueAtTime(0.14, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.2);
+            }
+
+            /**
+             * Highscore laden en opslaan via localStorage.
+             */
+            function loadHighscore() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_KEY);
+                    highscore = saved ? parseInt(saved, 10) || 0 : 0;
+                } catch (e) {
+                    highscore = 0;
+                }
+                highscoreValEl.textContent = highscore;
+            }
+
+            function saveHighscore() {
+                if (score > highscore) {
+                    highscore = score;
+                    highscoreValEl.textContent = highscore;
+                    try {
+                        localStorage.setItem(STORAGE_KEY, String(highscore));
+                    } catch (e) {
+                        // Negeer als localStorage niet beschikbaar is
+                    }
+                }
+            }
+
+            /**
+             * Bouwt de 9 holen in het 3x3 raster.
+             */
+            function buildGrid() {
+                gridEl.innerHTML = "";
+                holes.length = 0;
+
+                for (let i = 0; i < TOTAL_HOLES; i++) {
+                    const hole = document.createElement("div");
+                    hole.className = "hole";
+                    hole.dataset.index = i;
+                    hole.innerHTML = `
+                        <div class="hole-pit"></div>
+                        <div class="beaver-wrap">${createBeaverSVG()}</div>
+                        <div class="hole-front-lip"></div>
+                    `;
+
+                    // Pointerdown reageert direct op zowel muis als touchscreen zonder vertraging
+                    hole.addEventListener("pointerdown", function (e) {
+                        e.preventDefault();
+                        handleWhack(i);
+                    });
+
+                    gridEl.appendChild(hole);
+                    holes.push(hole);
+                }
+            }
+
+            /**
+             * Toont een korte "+1" of "Mis!" animatie boven het hol.
+             */
+            function showPopFeedback(holeEl, text, isHit) {
+                const badge = document.createElement("div");
+                badge.className = "pop-text " + (isHit ? "pop-hit" : "pop-miss");
+                badge.textContent = text;
+                holeEl.appendChild(badge);
+                setTimeout(function () {
+                    badge.remove();
+                }, 560);
+            }
+
+            /**
+             * Werkt alle tellers en hartjes bij in de UI.
+             */
+            function updateUI() {
+                scoreValEl.textContent = score;
+                missesValEl.textContent = misses + " / " + MAX_MISSES;
+                level = Math.floor(score / 5) + 1;
+                levelValEl.textContent = "Level " + level;
+
+                const heartEls = heartsContainerEl.querySelectorAll(".heart");
+                heartEls.forEach(function (el, idx) {
+                    if (idx < MAX_MISSES - misses) {
+                        el.classList.remove("lost");
+                    } else {
+                        el.classList.add("lost");
+                    }
+                });
+            }
+
+            /**
+             * Berekent hoe lang de bever zichtbaar blijft en hoe lang de pauze tussen bevers is.
+             */
+            function getTimings() {
+                // Hoe hoger de score, hoe sneller alles gaat (met een speelbare ondergrens)
+                const visibleMs = Math.max(460, 1450 - (score * 32));
+                const pauseMs = Math.max(220, 680 - (score * 16));
+                return { visibleMs: visibleMs, pauseMs: pauseMs };
+            }
+
+            /**
+             * Kiest een willekeurig hol (bij voorkeur niet hetzelfde als de vorige keer).
+             */
+            function pickRandomHole() {
+                let idx;
+                do {
+                    idx = Math.floor(Math.random() * TOTAL_HOLES);
+                } while (idx === lastHoleIndex && TOTAL_HOLES > 1);
+                lastHoleIndex = idx;
+                return idx;
+            }
+
+            /**
+             * Laat een bever uit een willekeurig hol verschijnen.
+             */
+            function spawnBeaver() {
+                if (!isPlaying) return;
+
+                clearTimeout(hideTimer);
+                clearTimeout(spawnTimer);
+
+                const idx = pickRandomHole();
+                activeHoleIndex = idx;
+                beaverHit = false;
+
+                const hole = holes[idx];
+                hole.classList.remove("whacked");
+                hole.classList.add("active");
+
+                const timings = getTimings();
+
+                hideTimer = setTimeout(function () {
+                    if (!isPlaying) return;
+                    hole.classList.remove("active");
+
+                    // Als de bever niet geraakt is -> misser!
+                    if (!beaverHit) {
+                        registerMiss(hole);
+                    }
+
+                    activeHoleIndex = -1;
+
+                    if (isPlaying) {
+                        spawnTimer = setTimeout(spawnBeaver, timings.pauseMs);
+                    }
+                }, timings.visibleMs);
+            }
+
+            /**
+             * Verwerkt een klik/tik op een hol.
+             */
+            function handleWhack(index) {
+                if (!isPlaying) return;
+                if (index !== activeHoleIndex || beaverHit) return;
+
+                beaverHit = true;
+                score++;
+                saveHighscore();
+                updateUI();
+                playHitSound();
+
+                const hole = holes[index];
+                hole.classList.add("whacked");
+                showPopFeedback(hole, "+1 ⭐", true);
+
+                clearTimeout(hideTimer);
+                setTimeout(function () {
+                    hole.classList.remove("active", "whacked");
+                    activeHoleIndex = -1;
+                    if (isPlaying) {
+                        const timings = getTimings();
+                        spawnTimer = setTimeout(spawnBeaver, Math.max(180, timings.pauseMs * 0.75));
+                    }
+                }, 140);
+            }
+
+            /**
+             * Registreert een misser en controleert of Game Over is bereikt.
+             */
+            function registerMiss(holeEl) {
+                misses++;
+                updateUI();
+                playMissSound();
+                showPopFeedback(holeEl, "Mis!", false);
+
+                if (misses >= MAX_MISSES) {
+                    endGame();
+                }
+            }
+
+            /**
+             * Start of herstart het spel.
+             */
+            function startGame() {
+                clearTimeout(spawnTimer);
+                clearTimeout(hideTimer);
+
+                holes.forEach(function (h) {
+                    h.classList.remove("active", "whacked");
+                });
+
+                score = 0;
+                misses = 0;
+                activeHoleIndex = -1;
+                lastHoleIndex = -1;
+                beaverHit = false;
+                isPlaying = true;
+
+                gameoverModalEl.classList.remove("open");
+                btnStart.textContent = "↻ Opnieuw";
+                updateUI();
+                ensureAudio();
+
+                spawnTimer = setTimeout(spawnBeaver, 400);
+            }
+
+            /**
+             * Stopt het spel en toont het Game Over eindscherm.
+             */
+            function endGame() {
+                isPlaying = false;
+                clearTimeout(spawnTimer);
+                clearTimeout(hideTimer);
+                saveHighscore();
+
+                holes.forEach(function (h) {
+                    h.classList.remove("active", "whacked");
+                });
+
+                finalScoreEl.textContent = score;
+                finalHighscoreEl.textContent = highscore;
+                gameoverModalEl.classList.add("open");
+                btnStart.textContent = "▶ Start Spel";
+            }
+
+            // Event listeners
+            btnStart.addEventListener("click", startGame);
+            btnPlayAgain.addEventListener("click", startGame);
+
+            btnSound.addEventListener("click", function () {
+                soundEnabled = !soundEnabled;
+                btnSound.textContent = soundEnabled ? "🔊 Geluid: Aan" : "🔇 Geluid: Uit";
+            });
+
+            // Initialisatie bij laden
+            loadHighscore();
+            buildGrid();
+            updateUI();
+        })();
+    </script>
+</body>
+</html>
